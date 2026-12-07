@@ -34,3 +34,5 @@ The nine axes are a projection: you see the outline, not the grain. In "you're n
 - **DSH and a working model**: it uses whatever DSH is already using — no extra key.
 - Judging sends the message text to that model (at most two calls per message). All state stays local in `~/.dsh`; set `"logRaw": false` in `mood-config.json` to store masked text.
 - Thresholds, coefficients and drift rates stay locked in 0.1.0 and may open gradually in later releases.
+
+Project home: https://github.com/Thomas114-xi/dsh-mood

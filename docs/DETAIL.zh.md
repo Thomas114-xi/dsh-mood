@@ -34,3 +34,5 @@
 - **DSH 和一个能用的模型**：用你 DSH 里正在用的那个，不用另配 key。
 - 判断时消息原文会发给模型（每句最多两次）。数据只落本地 `~/.dsh`；在 `mood-config.json` 里写 `"logRaw": false` 可把原句打码。
 - 阈值、系数、漂移速度在 0.1.0 里先不开放，以后版本会逐步放开一部分。
+
+项目主页：https://github.com/Thomas114-xi/dsh-mood

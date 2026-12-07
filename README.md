@@ -4,7 +4,12 @@
 
 # dsh-mood
 
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![release](https://img.shields.io/github/v/release/Thomas114-xi/dsh-mood?label=release)](https://github.com/Thomas114-xi/dsh-mood/releases)
+
 心情轴 + 心情评分 + 本地面板，一个插件。
+
+[快速开始](#安装) · [文档](docs/DETAIL.zh.md) · [更新记录](CHANGELOG.md) · [反馈问题](https://github.com/Thomas114-xi/dsh-mood/issues)
 
 > **怎么实现的**：一个 DSH 插件。每句话调用一次模型；存疑就换另一个模型再调用一次。结果落成九根 0-100 的轴，状态存本地 JSON、随时间自行回落；面板是本地起的小网页（`127.0.0.1:7799`）；每轮把当前档位注入系统提示。
 
@@ -195,6 +200,12 @@ Windows 上 `node` 可能直接报「不是命令」——DSH 自带的 node 不
 - [**dsh-boot-suite**](https://github.com/LeeRolling/dsh-boot-suite) —— 开机动画和聊天壁纸，跟这套的配色是一路的，属于美术风格上的适配。**建议开深色模式**，浅色底会把它衬得发灰。
 - [**dsh-fish-memory**](https://github.com/Yuuyuko-uu/dsh-fish-memory) —— 长期记忆。光有当下的情绪还不够，还得记得住以前——会话一压缩就忘的事归它管。
 - [**dsh-affect**](https://github.com/7gzgn/dsh-affect) —— 不是配件，是来处：九根轴的路子是它先走出来的，见下面的「来源与致谢」。
+
+## 交流与反馈
+
+- **问题与建议**：[GitHub Issues](https://github.com/Thomas114-xi/dsh-mood/issues)
+- **更新记录**：[CHANGELOG.md](CHANGELOG.md) · [GitHub Releases](https://github.com/Thomas114-xi/dsh-mood/releases)
+- **源码**：https://github.com/Thomas114-xi/dsh-mood
 
 ## 来源与致谢
 

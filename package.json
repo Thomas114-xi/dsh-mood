@@ -73,5 +73,11 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.4 <5.0.0",
     "@deepseek-ai/dsh-system-prompt": ">=0.2.0-rc.2 <0.3.0-0"
-  }
+  },
+  "homepage": "https://github.com/Thomas114-xi/dsh-mood",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Thomas114-xi/dsh-mood.git"
+  },
+  "author": "Thomas"
 }
