@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "title": {
+    "zh": "汐的插件",
+    "en": "Mood plugins"
+  },
+  "description": {
+    "zh": "一个给回复带上心情的 DSH 插件。",
+    "en": "A DSH plugin that gives replies a mood."
+  },
+  "metadata": {
+    "categories": {},
+    "labels": {},
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "dsh-mood",
+      "title": {
+        "zh": "心情",
+        "en": "Mood"
+      },
+      "description": {
+        "zh": "每句话判一次「有没有心情、哪几股、多重」，落到九根轴上，跨轮累积、按时间回落，再注入系统提示。判断标准靠示例教，改示例库就越用越准。",
+        "en": "Every message is judged once and lands on nine emotion axes that accumulate, relax over time, and get injected into the system prompt. Judging is taught by examples, so editing the library makes it fit you better."
+      },
+      "author": "Thomas",
+      "homepage": "https://github.com/Thomas114-xi/dsh-mood",
+      "repository": {
+        "url": "https://github.com/Thomas114-xi/dsh-mood"
+      },
+      "metadata": {
+        "keywords": [
+          "deepseek-harness",
+          "dsh-plugin",
+          "mood",
+          "emotion"
+        ],
+        "labels": [],
+        "sortKeys": {}
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796600000,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Thomas114-xi/dsh-mood.git",
+            "commit": "a9ba89d8e3eecbbac74b30a48cf86aa33bf7e952"
+          },
+          "engines": {}
+        }
+      ]
+    }
+  ]
+}
