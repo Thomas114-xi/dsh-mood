@@ -1,0 +1,453 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>判词规则</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14161a; color: #e8e6e3; font: 14px/1.7 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  header { padding: 26px 34px 8px; max-width: 1180px; }
+  h1 { font-size: 19px; margin: 0 0 6px; font-weight: 600; }
+  .sub { color: #9aa0a8; font-size: 13px; margin: 0 0 4px; max-width: 860px; }
+  .warn { color: #d8a25a; }
+  main { padding: 10px 34px 120px; max-width: 1180px; }
+  .meta { font-size: 12px; color: #6f7783; margin: 6px 0 10px; }
+  .tip {
+    max-width: 860px; margin: 12px 0 4px; padding: 12px 16px;
+    background: rgba(47,79,134,.16); border: 1px solid rgba(111,143,196,.32);
+    border-radius: 10px; font-size: 13px; line-height: 1.8; color: #c8d3e4;
+  }
+  .tip b { color: #dfe8f7; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  /* 断点定在 760：双栏只需要每边够放下 60 来个字，本来不需要 1080 那么宽。
+     定太高的时候窗口一窄就塌成单栏，预览被挤到输入框下面，看着像「没有高亮」。 */
+  @media (max-width: 760px) {
+    .cols { grid-template-columns: 1fr; }
+    /* 窄屏时预览排在输入框前面，不然一进来只能看见输入框 */
+    .pane.pv { order: -1; }
+  }
+  .pane { display: flex; flex-direction: column; min-width: 0; }
+  .pane h2 { font-size: 12.5px; font-weight: 500; color: #8b93a3; margin: 0 0 6px; letter-spacing: .3px; }
+
+  textarea {
+    width: 100%; min-height: 64vh; resize: vertical;
+    background: #15171c; color: #d9dde3; border: 1px solid #2f343d; border-radius: 10px;
+    padding: 14px 16px; font: 13px/1.75 Consolas, "Cascadia Mono", "Microsoft YaHei", monospace;
+    white-space: pre-wrap;
+  }
+  textarea:focus { outline: 2px solid #3d5a8a; outline-offset: -1px; }
+  .preview {
+    min-height: 64vh; max-height: 64vh; overflow: auto;
+    background: #16181d; border: 1px solid #2f343d; border-radius: 10px;
+    padding: 14px 16px; font: 13px/1.75 Consolas, "Cascadia Mono", "Microsoft YaHei", monospace;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .preview mark {
+    background: rgba(224, 178, 60, .32);
+    color: #ffe7a8;
+    border-bottom: 1px dashed rgba(224, 178, 60, .8);
+    border-radius: 2px;
+    /* 左右内边距必须是 0：否则被标黄的字比黑字宽 1-2px，两边换行位置就不一样，
+       滚动同步上了内容也对不齐。 */
+    padding: 0;
+    cursor: help;
+  }
+  .hit { color: #e0b23c; }
+
+  /* 审核结果 */
+  .audit { margin-top: 18px; display: none; }
+  .audit.on { display: block; }
+  .audit h2 { font-size: 13px; font-weight: 500; color: #c8d3e4; margin: 0 0 10px; }
+  .audit .grp { margin: 0 0 14px; }
+  .audit .grp-t { font-size: 12px; color: #8b93a3; margin: 0 0 6px; letter-spacing: .3px; }
+  .audit .it {
+    display: block; width: 100%; text-align: left; cursor: pointer;
+    background: #191c22; border: 1px solid #2a2e36; border-radius: 8px;
+    padding: 8px 12px; margin: 0 0 6px; color: #cfd6df; font: inherit; font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .audit .it:hover { border-color: #4a525e; background: #1d2128; }
+  .audit .ln { color: #6f8fc4; font-family: Consolas, monospace; margin-right: 8px; }
+  .audit .why { color: #9aa0a8; }
+  .audit .snippet { color: #7f8794; font-family: Consolas, monospace; font-size: 11.5px; }
+  .audit .clean { color: #7fbf7f; font-size: 13px; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, rgba(20,22,26,0), #14161a 32%); padding: 16px 34px 18px; }
+  .bar-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+  button { font: inherit; border-radius: 9px; padding: 8px 18px; cursor: pointer; }
+  .save { background: #2f4f86; color: #eaf1fb; border: 0; }
+  .audit-btn { background: rgba(216,162,90,.18); color: #f0d9b5; border: 1px solid rgba(216,162,90,.55); }
+  .audit-btn:hover { background: rgba(216,162,90,.28); }
+  .save:disabled { opacity: .5; cursor: default; }
+  .ghost { background: transparent; color: #9aa0a8; border: 1px solid #2f343d; }
+  .ghost:hover { color: #d9dde3; border-color: #4a525e; }
+  #status { font-size: 12.5px; color: #9aa0a8; }
+  #status.ok { color: #7fbf7f; }
+  #status.err { color: #d98d8d; }
+
+  /* 切到这一页时，条目一条一条往下展开 */
+  @keyframes rowIn { from { opacity: 0; translate: 0 -10px; } }
+  .pane { animation: rowIn .46s cubic-bezier(.2,.9,.2,1) backwards; }
+  .pane:nth-child(1) { animation-delay: 0ms; }
+  .pane:nth-child(2) { animation-delay: 38ms; }
+  .pane:nth-child(3) { animation-delay: 76ms; }
+  .pane:nth-child(4) { animation-delay: 114ms; }
+  .pane:nth-child(n+5) { animation-delay: 152ms; }
+
+  /* 按钮手感：悬停轻抬，按下回缩 */
+  button, .btn {
+    transition: transform .16s ease, filter .16s ease, border-color .2s ease, background .2s ease, opacity .2s ease;
+  }
+  button:hover, .btn:hover { transform: translateY(-1px); }
+  button:active, .btn:active { transform: translateY(0) scale(.96); }
+  button:disabled { transform: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>判词规则</h1>
+  <p class="sub">判断分两道：先粗判，拿不准的再细判。下面是细判时读的那份规则，可以改。</p>
+  <p class="sub warn">改完要重启插件才生效——提示词是启动时读进内存的，存文件只是改磁盘。</p>
+  <p class="meta" id="meta">读取中…</p>
+  <div class="tip">
+    <b>这页是给你自己用的，规则可以按你的说话习惯改。</b><br>
+    它判的从来不是「大众标准」，是「这句像不像你家的鱼会有的反应」。所以哪一条读着别扭、
+    哪一条跟你的说话样子对不上，就在左边直接改——那不是违规，那才是正事。<br>
+    改坏了点「恢复原版」，回到发布时的样子。
+  </div>
+  <div class="tip">
+    <b>别写模棱两可的词，那会直接变成不确定性。</b><br>
+    它不是人，不会替你「领会」。「明显」「拿不准」「差不多」这类词，它只能各自解一个意思——
+    同一句话，十次能判出十样。所以看到右边标黄的，逐条换成能对着句子核对的说法：
+    说清「看到什么就怎么判」，而不是「感觉怎么样就怎么判」。
+  </div>
+  <div class="tip">
+    <b>改规则的六条要领（都是踩出来的）</b><br>
+    · <b>加之前先想能不能删。</b>规则越长，它看漏的越多——堆料是从头到尾都在躲的坑。<br>
+    · <b>主语别搞错。</b>判的是「A 说了这句，B 会有什么反应」，不是「这句话本身对不对」，
+      更不是「你（人）听了会怎样」。九根轴记的全是 B 的心情。<br>
+    · <b>拿不准就给判据，别给感觉。</b>「这句像不像在抱怨」能对着句子核；
+      「这句难不难听」核不了，它只会瞎猜。<br>
+    · <b>一次只改一处，改完立刻找一句话测。</b>同时改三条，出错时你不知道是哪条引起的。<br>
+    · <b>别为单独一句话加规则。</b>一百次里错两三次的，加规则的代价比留着那个错更大——
+      规则越多，新长出来的错也越多。<br>
+    · <b>改完重启插件，再点「一键审核」。</b>硬盘改了不等于内存改了；
+      审核能看出描述和示例有没有互相打架。
+  </div>
+</header>
+<main>
+  <div class="cols">
+    <div class="pane">
+      <h2>原文（在这里改）</h2>
+      <textarea id="text" spellcheck="false" placeholder="正在读取…"></textarea>
+    </div>
+    <div class="pane pv">
+      <h2>主观说法 · 标黄（鼠标停上去看原因）</h2>
+      <div class="preview" id="preview"></div>
+    </div>
+  </div>
+  <div class="audit" id="audit"></div>
+</main>
+<div class="bar">
+  <div class="bar-inner">
+    <button class="save" id="save">保存</button>
+    <button class="audit-btn" id="auditBtn" title="把整份规则扫一遍：主观词、前后不一致的写法、太长的句子">一键审核</button>
+    <button class="ghost" id="reset" title="删掉自定义规则，退回插件原版">恢复原版</button>
+    <span id="status"></span>
+  </div>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const ta = $('text')
+  const status = $('status')
+  const preview = $('preview')
+  let loaded = ''
+
+  // 主观说法清单：判官执行不了、或者执行了也各人各解的词。
+  // 只标不改——到底要不要换、换成什么，是人自己定的事。
+  const SUBJECTIVE = [
+    ['特征明显', '什么算「明显」没有标准'],
+    ['拿不准', '主观：谁来判断「拿不准」'],
+    ['分量轻', '轻多少？没有刻度'],
+    ['一两分', '具体数字，但没有依据说为什么是这么多'],
+    ['往低了给', '相对说法，跟什么比没写'],
+    ['逗你', '意图靠猜，没有任何可查的标记'],
+    ['逗还是刺', '同上，两个都是心证'],
+    ['赌', '描述风险，不是判断标准'],
+    ['代价最大', '价值观判断，不是可执行的规则'],
+    ['大白话', '对文体提要求，但没说怎样才算'],
+    ['绷着', '状态描述，模型无从核实'],
+    ['压下去', '说的是结果，不是怎么判'],
+    ['不是穷举', '说明性的，不影响判决'],
+    ['差不多', '没有边界'],
+    ['尽可能', '没有边界'],
+    ['尽量', '没有边界'],
+    ['感觉', '主观'],
+  ]
+
+  function esc(s) {
+    return s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+  }
+
+  // 把每一处主观说法包成 <mark title="原因">，其余原样保留
+  function render(text) {
+    const hits = []
+    for (const [word, why] of SUBJECTIVE) {
+      let from = 0
+      for (;;) {
+        const at = text.indexOf(word, from)
+        if (at < 0) break
+        hits.push({ at, len: word.length, word, why })
+        from = at + word.length
+      }
+    }
+    if (!hits.length) return { html: esc(text), count: 0 }
+    // 按位置排序后逐段拼接；重叠的直接跳过（长词优先已由 indexOf 顺序保证不了，所以先排序再去重叠）
+    hits.sort((a, b) => a.at - b.at || b.len - a.len)
+    const kept = []
+    let end = -1
+    for (const h of hits) {
+      if (h.at < end) continue
+      kept.push(h)
+      end = h.at + h.len
+    }
+    let out = ''
+    let cur = 0
+    for (const h of kept) {
+      out += esc(text.slice(cur, h.at))
+      out += '<mark title="' + esc(h.why) + '">' + esc(text.slice(h.at, h.at + h.len)) + '</mark>'
+      cur = h.at + h.len
+    }
+    out += esc(text.slice(cur))
+    return { html: out, count: kept.length }
+  }
+
+  let timer = null
+  function repaint() {
+    const { html, count } = render(ta.value)
+    preview.innerHTML = html
+    $('meta').innerHTML = (loaded && ta.value !== loaded ? '有未保存的改动 · ' : '') +
+      '标出 <span class="hit">' + count + '</span> 处主观说法'
+  }
+
+  function say(msg, cls) {
+    status.textContent = msg
+    status.className = cls || ''
+  }
+
+  async function boot() {
+    try {
+      const r = await fetch('/api/rules')
+      const j = await r.json()
+      loaded = j.text || ''
+      ta.value = loaded
+      $('meta').textContent = j.exists
+        ? '当前用自定义规则 · ' + j.text.length + ' 字'
+        : '当前用插件原版规则 · 存一次就会生成自定义规则'
+      repaint()
+      say('')
+    } catch (e) {
+      say('读不出来：' + e.message, 'err')
+    }
+  }
+
+  ta.addEventListener('input', () => {
+    clearTimeout(timer)
+    timer = setTimeout(repaint, 250)
+  })
+
+  // 两个窗格同步滚动。按比例对，不照搬 scrollTop——
+  // 两边行高一致，但只要有哪怕一行的折行不同，高度就有差，照搬会越滚越偏。
+  let syncing = false
+  function linkScroll(from, to) {
+    from.addEventListener('scroll', () => {
+      if (syncing) return
+      syncing = true
+      const span = from.scrollHeight - from.clientHeight
+      const ratio = span > 0 ? from.scrollTop / span : 0
+      to.scrollTop = ratio * Math.max(0, to.scrollHeight - to.clientHeight)
+      // 等对面那次 scroll 事件跑完再解锁，不然两边会互相推
+      requestAnimationFrame(() => { syncing = false })
+    })
+  }
+  linkScroll(ta, preview)
+  linkScroll(preview, ta)
+
+  // ─── 一键审核 ───
+  // 只报「可疑」，不下判决：改不改、改成什么，还是人自己定。
+  const CONCEPTS = ['讽刺', '夸张', '双关', '打趣', '梗', '黑话', '认栽']
+  const SYNONYM_PAIRS = [
+    ['拿不准', '无法确认'],
+    ['逗你', '调侃'],
+    ['赌', '判错'],
+    ['感觉', '心情'],
+  ]
+
+  // 找出某段文字在整个文本里的起始位置
+  const idxOf = (text, s) => text.indexOf(s)
+
+  function lineOf(text, at) {
+    return text.slice(0, at).split('\n').length
+  }
+
+  function runAudit() {
+    const text = ta.value
+    const groups = []
+
+    // 1) 主观说法
+    const subj = []
+    for (const [word, why] of SUBJECTIVE) {
+      let from = 0
+      for (;;) {
+        const at = text.indexOf(word, from)
+        if (at < 0) break
+        subj.push({ line: lineOf(text, at), at, why: '主观说法：' + why, snippet: word })
+        from = at + word.length
+      }
+    }
+    if (subj.length) groups.push({ title: '主观说法 · ' + subj.length + ' 处', items: subj })
+
+
+    // 3) 同一个意思前后两种写法
+    const mixed = []
+    for (const [a, b] of SYNONYM_PAIRS) {
+      const ia = text.indexOf(a)
+      const ib = text.indexOf(b)
+      if (ia >= 0 && ib >= 0) {
+        mixed.push({
+          line: lineOf(text, ib),
+          at: ib,
+          why: '「' + a + '」和「' + b + '」在讲同一件事，选一个用到底',
+          snippet: a + ' / ' + b,
+        })
+      }
+    }
+    if (mixed.length) groups.push({ title: '前后写法不一致 · ' + mixed.length + ' 处', items: mixed })
+
+    // 4) 太长的行（判官一眼扫不过去）
+    const longLines = []
+    const lines = text.split('\n')
+    let off = 0
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i]
+      if (l.length > 60 && !l.trim().startsWith('{')) {
+        longLines.push({ line: i + 1, at: off, why: l.length + ' 字，一行太长，拆开更好读', snippet: l.slice(0, 24) + '…' })
+      }
+      off += l.length + 1
+    }
+    if (longLines.length) groups.push({ title: '太长的句子 · ' + longLines.length + ' 处', items: longLines })
+
+    return groups
+  }
+
+  function paintAudit() {
+    const box = $('audit')
+    const groups = runAudit()
+    box.textContent = ''
+    box.classList.add('on')
+
+    if (!groups.length) {
+      box.append(el('h2', {}, '审核结果'))
+      box.append(el('div', { class: 'clean' }, '没扫出可疑的地方。'))
+      return
+    }
+
+    const total = groups.reduce((n, g) => n + g.items.length, 0)
+    box.append(el('h2', {}, '审核结果 · 共 ' + total + ' 处可疑（点一条跳到那一行）'))
+
+    for (const g of groups) {
+      const wrap = el('div', { class: 'grp' })
+      wrap.append(el('div', { class: 'grp-t' }, g.title))
+      for (const it of g.items) {
+        const btn = el('button', { class: 'it', type: 'button' },
+          el('span', { class: 'ln' }, 'L' + it.line),
+          el('span', { class: 'why' }, it.why + '　'),
+          el('span', { class: 'snippet' }, it.snippet),
+        )
+        btn.onclick = () => {
+          ta.focus()
+          ta.setSelectionRange(it.at, it.at + (it.snippet ? it.snippet.length : 0))
+          // 让选中的那行滚到视野中间
+          const sb = ta.scrollHeight - ta.clientHeight
+          ta.scrollTop = sb > 0 ? Math.max(0, (it.at / ta.value.length) * sb - ta.clientHeight / 2 + 40) : 0
+          preview.scrollTop = ta.scrollTop
+        }
+        wrap.append(btn)
+      }
+      box.append(wrap)
+    }
+  }
+
+  // 建 DOM 的小工具（跟 examples.html 那边同一套写法）
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag)
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === 'class') n.className = v
+      else n.setAttribute(k, v)
+    }
+    for (const kid of kids) n.append(kid)
+    return n
+  }
+
+  $('auditBtn').addEventListener('click', () => {
+    paintAudit()
+    $('audit').scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+
+  $('save').addEventListener('click', async () => {
+    const text = ta.value
+    if (text === loaded) { say('没改动', ''); return }
+    $('save').disabled = true
+    try {
+      const r = await fetch('/api/rules', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text }),
+      })
+      const j = await r.json()
+      if (j.ok) {
+        loaded = text
+        say(j.note || '已保存', 'ok')
+        repaint()
+      } else {
+        say(j.note || '没存进去', 'err')
+      }
+    } catch (e) {
+      say('保存失败：' + e.message, 'err')
+    } finally {
+      $('save').disabled = false
+    }
+  })
+
+  $('reset').addEventListener('click', async () => {
+    if (!confirm('删掉自定义规则，退回插件原版？')) return
+    try {
+      const r = await fetch('/api/rules', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ reset: true }),
+      })
+      const j = await r.json()
+      say(j.note || '已恢复', j.ok ? 'ok' : 'err')
+      setTimeout(boot, 300)
+    } catch (e) {
+      say('恢复失败：' + e.message, 'err')
+    }
+  })
+
+  // 有未保存的改动时别让人一不小心关掉
+  window.addEventListener('beforeunload', (e) => {
+    if (ta.value !== loaded) { e.preventDefault(); e.returnValue = '' }
+  })
+
+  boot()
+</script>
+</body>
+</html>
+
+
+
+

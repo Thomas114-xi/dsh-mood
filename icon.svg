@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="mood">
+  <!--
+    插件列表用的小图标：36×36，只画主体，不画底块——
+    Plugin Manager 会自己在外面套圆角方块。
+
+    和详情页那张彩虹糖心保持一致的两点：
+      形状——更宽、更圆，上方凹口浅一点
+      颜色——九色按色相铺开（粉→紫→蓝→青→薄荷→黄绿→金→橙→珊瑚红）
+
+    但不能带糖衣：DSH 的图标规范明确不要高光、投影、发光，
+    它要和一堆克制的小图标并排。那层光泽留给详情页的大图。
+  -->
+  <defs>
+    <linearGradient id="mood-heart-grad" x1="0.05" y1="0" x2="0.95" y2="1">
+      <stop offset="0"    stop-color="#f08ba8"/>
+      <stop offset="0.125" stop-color="#d68fe8"/>
+      <stop offset="0.25"  stop-color="#8f9bdd"/>
+      <stop offset="0.375" stop-color="#6f9bd6"/>
+      <stop offset="0.5"   stop-color="#5fc4d8"/>
+      <stop offset="0.625" stop-color="#7fd1b0"/>
+      <stop offset="0.75"  stop-color="#a8d47a"/>
+      <stop offset="0.875" stop-color="#ffc93d"/>
+      <stop offset="1"     stop-color="#f0755c"/>
+    </linearGradient>
+  </defs>
+  <path
+    fill="url(#mood-heart-grad)"
+    d="M18 31.2
+       C 18 31.2 3.6 22.8 3.6 14.0
+       C 3.6 8.5 7.7 4.7 12.3 4.7
+       C 15.4 4.7 17.3 6.6 18 8.0
+       C 18.7 6.6 20.6 4.7 23.7 4.7
+       C 28.3 4.7 32.4 8.5 32.4 14.0
+       C 32.4 22.8 18 31.2 18 31.2 Z"/>
+</svg>

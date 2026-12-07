@@ -1,0 +1,4 @@
+# mood bundle patch
+- insert:
+    - id: plugin-dsh-mood
+      name: 'dsh-mood'

@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>心情面板</title>
+<style>
+  :root {
+  --bg:#050505;
+  --card:linear-gradient(180deg,rgba(10,17,26,.56),rgba(6,11,18,.56));
+  --card-solid:#0a111a;
+  --line:#24303f;
+  --line-bright:#35485f;
+  --text:#e8eef6;
+  --dim:#8397ad;
+  --gold:#e6edf6;
+  --gold-dim:#93a4ba;
+  --accent:#4a6fa5;
+  --danger:#c0392b;
+  --ok:#22d16a;
+  --pos:#22d16a;
+  --neg:#ff4a41;
+}
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; min-height:100vh; color:var(--text); font:14px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(74,111,165,.16), transparent 60%),
+    radial-gradient(900px 500px at 50% 110%, rgba(74,111,165,.08), transparent 60%),
+    var(--bg);
+}
+* { scrollbar-width:thin; scrollbar-color:#2c3b4d transparent; }
+h1 { font-size:18px; margin:0 0 6px; color:var(--gold); letter-spacing:3px; font-weight:700; }
+h2 { color:var(--gold-dim); letter-spacing:2px; }
+  h1 { font-size:16px; margin:0 0 4px; }
+  h2 { font-size:13px; color:var(--dim); margin:26px 0 10px; font-weight:600; letter-spacing:.5px; }
+  .sub { color:var(--dim); font-size:12px; margin-bottom:16px; }
+  .banner { max-width:760px; padding:12px 14px; margin-bottom:14px; background:var(--card); border:1px solid var(--line); border-radius:6px; font-size:13px; color:var(--gold-dim); display:none; box-shadow:0 12px 40px rgba(0,0,0,.5); }
+  .banner.show { display:block; }
+  .banner b { color:var(--gold); }
+  /* 顶部的小开关：一行，靠右，不占地方 */
+  .uibar { max-width:760px; display:flex; justify-content:flex-end; align-items:center; gap:14px; margin:-4px 0 12px; font-size:12px; color:var(--dim); }
+  .uibar label { display:inline-flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
+  .uibar label:hover { color:var(--text); }
+  .uibar input[type=checkbox] { width:14px; height:14px; margin:0; accent-color:var(--gold); cursor:pointer; }
+  /* 首次校准：只出现一次，选完就再也不显示 */
+  .calib { max-width:760px; margin:6px 0 18px; padding:18px 20px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .calib-t { font-size:14px; color:var(--gold); margin-bottom:6px; letter-spacing:.02em; }
+  .calib-d { font-size:12.5px; color:var(--dim); line-height:1.75; margin-bottom:14px; }
+  .calib-b { display:flex; gap:12px; flex-wrap:wrap; }
+  .opt[data-level="new"] { --tint: #b9849a; }
+  .opt[data-level="some"] { --tint: #f08ba8; }
+  .opt[data-level="old"] { --tint: #ffa3c0; }
+  .opt {    flex:1; min-width:158px; display:flex; flex-direction:column; gap:7px;
+    padding:13px 15px 14px; text-align:left; font:inherit; color:inherit;
+    background:rgba(255,255,255,.02); border:1px solid var(--line); border-radius:10px;
+    cursor:pointer; user-select:none; transition:transform .52s cubic-bezier(.2,.9,.2,1), border-color .3s ease, background .3s ease, box-shadow .45s ease;
+  }
+  .opt:hover { border-color:var(--tint); background:rgba(240,139,168,.08); transform:translateY(-5px); box-shadow:0 14px 28px rgba(0,0,0,.45); animation:opt-floaty 3.4s ease-in-out infinite; }
+  .opt:active { transform:translateY(-2px); }
+  /* 落定之后轻轻上下浮 2 像素：走 translate，跟升起用的 transform 分开 */
+  /* 选中的那张：亮起来，条子涨满 */
+  .opt.chosen {
+    border-color:var(--tint) !important;
+    background:rgba(240,139,168,.10) !important;
+    box-shadow:0 0 0 1px var(--tint), 0 16px 34px rgba(0,0,0,.5) !important;
+    animation:none !important;
+    transform:translateY(-5px) !important;
+  }
+  .opt.chosen .bar i { width:100% !important; }
+  .opt.chosen .n { transform:scale(1.06); transition:transform .4s cubic-bezier(.2,.9,.2,1); }
+  /* 没选的那两张：淡掉、缩一点 */
+  .opt.gone { opacity:.32 !important; transform:scale(.97) !important; animation:none !important; transition:opacity .35s ease, transform .35s ease; }
+  /* 整块收起 */
+  .calib.closing { opacity:0; transform:translateY(-8px); transition:opacity .42s ease, transform .42s ease; }
+
+  @keyframes opt-floaty { 0%,100% { translate:0 0; } 50% { translate:0 -2px; } }
+  .opt:disabled { opacity:.5; cursor:default; transform:none; animation:none; }
+  .opt .n { font-size:19px; color:var(--tint); font-variant-numeric:tabular-nums; line-height:1.1; }
+  .opt .n small { font-size:11px; color:var(--dim); margin-left:5px; letter-spacing:0; }
+  .opt .l { font-size:13px; color:var(--text); }
+  .opt .d { font-size:11.5px; color:var(--dim); line-height:1.6; }
+  .opt .bar { height:4px; border-radius:2px; background:rgba(255,255,255,.09); overflow:hidden; margin-top:2px; }
+  .opt .bar i { transition:width .55s cubic-bezier(.2,.9,.2,1); display:block; height:100%; border-radius:2px; background:linear-gradient(90deg, rgba(240,139,168,.5), var(--tint)); }
+  .list { max-width:760px; }
+  /* 好感单独拎出来放最上面：另外八根是「这一会儿什么心情」，好感是「我们是什么关系」。
+     它们本来就不该长成同一行，挤在列表里反而看不出分量。 */
+  .love-hero {
+    max-width:760px; margin:0 0 24px; padding:17px 20px 18px;
+    background:linear-gradient(180deg, rgba(240,139,168,.11), rgba(240,139,168,.025));
+    border:1px solid rgba(240,139,168,.26); border-radius:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.04);
+    animation: rowIn .5s cubic-bezier(.2,.9,.2,1) backwards;
+  }
+  .love-hero[hidden] { display:none; }
+  .love-hero .top { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:11px; }
+  .love-hero .nm { font-size:15px; color:#f08ba8; letter-spacing:3px; }
+  .love-hero .st { font-size:11.5px; color:var(--dim); }
+  .love-hero .bar { position:relative; height:10px; border-radius:5px; background:rgba(255,255,255,.07); overflow:hidden; }
+  .love-hero .bar i {
+    display:block; height:100%; border-radius:5px; width:0;
+    background:linear-gradient(90deg, rgba(240,139,168,.45), #f08ba8);
+    transition:width .9s cubic-bezier(.2,.9,.2,1);
+  }
+  .love-hero .bar input {
+    position:absolute; inset:0; width:100%; height:100%; margin:0;
+    opacity:0; cursor:default;
+  }
+  .love-hero .bar input.live { cursor:pointer; }
+  .love-hero .foot { display:flex; align-items:baseline; justify-content:space-between; margin-top:10px; }
+  .love-hero .num { font-size:27px; color:#f08ba8; line-height:1; font-variant-numeric:tabular-nums; }
+  .love-hero .num small { font-size:11px; color:var(--dim); margin-left:6px; letter-spacing:0; }
+  .row { display:flex; align-items:center; gap:8px; padding:9px 12px; margin-bottom:8px;
+  background:var(--card); border:1px solid var(--line); border-radius:6px;
+  backdrop-filter:blur(5px) saturate(1.15) brightness(.9);
+  box-shadow:0 10px 30px rgba(0,0,0,.55), inset 0 0 40px rgba(0,0,0,.35);
+  transition:border-color .15s, box-shadow .15s;
+}
+.row:hover { border-color:var(--gold-dim); box-shadow:0 12px 36px rgba(0,0,0,.6), inset 0 0 40px rgba(0,0,0,.3), 0 0 0 1px rgba(255,240,190,.12); }
+  .name { width:78px; }
+  .name input { width:100%; background:transparent; border:1px solid transparent; color:var(--gold); font:inherit; font-weight:700; padding:2px 4px; border-radius:4px; letter-spacing:1px; }
+  .name input:hover, .name input:focus { border-color:var(--line); outline:none; }
+  .key { color:var(--dim); font-size:11px; width:58px; }
+  .pol { width:26px; text-align:center; font-size:12px; font-weight:600; }
+  .pol.pos { color:var(--pos); }
+  .pol.neg { color:var(--neg); }
+  .pol.neutral { color:#5b6472; }
+  .pol { cursor:pointer; user-select:none; }
+  .pol:hover { text-decoration:underline dotted; }
+  /* 名字用这根轴自己的颜色——这是这个插件最好认的地方：
+     一屏扫下来，"粉的是好感、紫的是感动、红的是不满"，不用读字。
+     编辑的时候变成白色，免得颜色盖过输入状态。 */
+  .name input { border-bottom:1px dashed transparent; font-weight:500; }
+  .name input:hover { border-bottom-color:#3a4149; }
+  .name input:focus { color:#fff !important; border-bottom-color:#6f8fc4; }
+  input[type=range] { flex:1; accent-color:#6f8fc4; min-width:80px; height:4px; }
+  .num { width:40px; text-align:right; font-variant-numeric:tabular-nums; font-family:Consolas,monospace; color:var(--gold); font-size:15px; }
+  /* 分组小标题：正面 / 负面。做得轻，别抢心情名本身的颜色 */
+  .gh { max-width:860px; margin:14px 0 6px; font-size:11.5px; color:#6f7783; letter-spacing:.6px; }
+  .gh:first-child { margin-top:0; }
+  .stage { width:44px; font-size:12px; padding:2px 4px; border-radius:6px; text-align:center; }
+  .low { background:rgba(255,255,255,.06); color:#8b93a3; }
+  .mid { background:rgba(147,164,186,.16); color:#b8c6d8; }
+  .high { background:rgba(74,111,165,.34); color:#dfe8f6; }
+  /* 最高档原来是红的，跟「负」的红色撞了——好感拉满看着像报警。
+     档位只用冷色深浅表示强弱，红绿只留给「正/负」一个维度。 */
+  .max { background:rgba(74,111,165,.58); color:#f2f7ff; font-weight:600; }
+  .del { width:24px; height:24px; border:none; border-radius:6px; background:transparent; color:var(--dim); cursor:pointer; font-size:15px; }
+  .del:hover { background:var(--danger); color:#fff; }
+  .expand { cursor:pointer; color:var(--dim); font-size:12px; width:14px; text-align:center; }
+  .detail { margin:-4px 0 8px 0; padding:12px 14px; background:#171a21; border:1px solid var(--line); border-top:none; border-radius:0 0 10px 10px; display:block; }
+  .field { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .field label { width:76px; color:var(--dim); font-size:12px; flex:none; }
+  .field input[type=text], .field input[type=number], .field select { flex:1; background:rgba(5,8,12,.8); border:1px solid var(--line); color:var(--text); font:inherit; padding:5px 8px; border-radius:5px; }
+  .field input:focus, .field select:focus { border-color:#4a6fa5; outline:none; box-shadow:0 0 0 2px rgba(74,111,165,.22); }
+  .hint { color:var(--dim); font-size:11px; }
+  .addbox { max-width:760px; margin-top:10px; padding:14px; background:var(--card); border:1px dashed var(--line); border-radius:10px; display:none; }
+  .addbox.open { display:block; }
+  .btn { height:32px; padding:0 16px; border:1px solid #4a6fa5; border-radius:5px;
+  background:linear-gradient(180deg,#4a6fa5,#2f4a72); color:#eaf1fb; cursor:pointer; font:inherit; font-size:13px;
+  letter-spacing:1px; transition:filter .15s, box-shadow .15s;
+  box-shadow:0 2px 8px rgba(0,0,0,.5), inset 0 1px 0 rgba(220,235,255,.22); }
+  .btn:hover { filter:brightness(1.18); box-shadow:0 3px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(220,235,255,.30); }
+  .btn:active { filter:brightness(.95); }
+  .btn.ghost { background:rgba(10,17,26,.4); border:1px solid var(--line); color:var(--gold-dim); backdrop-filter:blur(4px); }
+  .btn.ghost:hover { border-color:var(--gold-dim); color:var(--gold); box-shadow:0 0 0 1px rgba(220,235,255,.14); filter:none; }
+  .btn.small { height:26px; padding:0 10px; font-size:12px; }
+  .trig { max-width:760px; }
+  .sec { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:14px 14px 10px; margin-bottom:12px;
+  backdrop-filter:blur(5px) saturate(1.15) brightness(.9);
+  box-shadow:0 18px 56px rgba(0,0,0,.6), inset 0 0 60px rgba(0,0,0,.3); }
+  .sec .titem { background:rgba(6,11,18,.55); }
+  .titem { display:flex; align-items:center; gap:8px; padding:7px 10px; margin-bottom:5px; background:var(--card); border:1px solid rgba(90,120,160,.45); border-radius:5px; font-size:13px; min-height:34px; overflow:hidden; }
+  .titem .who { width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); }
+  .titem .arrow { color:var(--dim); }
+  .titem .to { flex:1; white-space:nowrap; color:var(--dim); }
+  .addline { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .addline input, .addline select { height:32px; background:rgba(5,8,12,.8); border:1px solid var(--line); color:var(--text); font:inherit; padding:0 10px; border-radius:5px; }
+  .addline input[name=pattern] { flex:1; min-width:180px; }
+  .toast { position:fixed; right:20px; bottom:20px; padding:10px 16px; background:var(--ok); color:#fff; border-radius:8px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:9; }
+  .toast.show { opacity:1; }
+
+  /* ---- 与「示例」页统一皮肤：深色底 / 冷蓝强调 / 圆角卡片 ---- */
+  body {
+    background: #14161a !important;
+    color: #e8e6e3 !important;
+    font: 14px/1.65 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif !important;
+    padding: 28px 36px 140px !important;
+  }
+  * { scrollbar-color: #2f343d transparent !important; }
+  h1 { color: #e8e6e3 !important; font-size: 20px !important; font-weight: 600 !important; letter-spacing: 0 !important; margin: 0 0 6px !important; }
+  h2 { color: #9aa0a8 !important; letter-spacing: .5px !important; font-weight: 600 !important; }
+  .sub, .hint, .key, .expand, .titem .arrow, .titem .to { color: #9aa0a8 !important; }
+  .banner, .row, .sec, .addbox, .titem, .detail {
+    background: #1d2026 !important;
+    border-color: #2a2e36 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  .row:hover { border-color: #3f4a5c !important; box-shadow: none !important; }
+  .banner { color: #c9cdd3 !important; }
+  .banner b, .name input { color: #e8e6e3 !important; }
+  .name input { background: transparent !important; border-color: transparent !important; }
+  .name input:hover, .name input:focus { border-color: #2f343d !important; }
+  /* 心情名用这根轴自己的颜色。必须用变量 + !important：
+     下面那条 `input, select, textarea { color: ... !important }` 会把行内 style 压掉，
+     !important 比行内样式优先级高——这是今天颜色没生效的原因。 */
+  .name input { color: var(--tint, #cfd6df) !important; }
+  .detail { border-radius: 10px !important; border-top: 1px solid #2a2e36 !important; }
+  input, select, textarea { background: #15171c !important; border: 1px solid #2f343d !important; color: #e8e6e3 !important; border-radius: 8px !important; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #3d5a8a !important; outline-offset: -1px !important; border-color: #2f343d !important; box-shadow: none !important; }
+  input[type=range] { accent-color: #6f8fc4 !important; }
+  .num { color: #dfe8f7 !important; }
+  .btn { background: #2f4f86 !important; border: 0 !important; border-radius: 9px !important; color: #eaf1fb !important; box-shadow: none !important; letter-spacing: 0 !important; }
+  .btn:hover { filter: brightness(1.12) !important; box-shadow: none !important; }
+  .btn.ghost { background: transparent !important; border: 1px solid #2f343d !important; color: #9aa0a8 !important; }
+  .btn.ghost:hover { border-color: #4a525e !important; color: #c9cdd3 !important; }
+  .del { color: #9aa0a8 !important; }
+  .del:hover { background: #3a2a2a !important; color: #e08a7a !important; }
+  .low { background: rgba(255,255,255,.06) !important; color: #8b93a3 !important; }
+  .mid { background: rgba(111,143,196,.16) !important; color: #a9bde0 !important; }
+  .high { background: rgba(111,143,196,.28) !important; color: #dfe8f7 !important; }
+  .max { background: rgba(111,143,196,.62) !important; color: #f4f9ff !important; font-weight: 600 !important; }
+  .pol.pos { color: #7fb977 !important; }
+  .pol.neg { color: #e08a7a !important; }
+  .pol.neutral { color: #5b6472 !important; }
+  .toast { background: #2f4f86 !important; color: #eaf1fb !important; border-radius: 9px !important; }
+  /* 轴条：细扁、有颜色、没有圆球。拖动还在，只是看不见那个点。 */
+  input.ax-bar {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, .10);
+    outline: none;
+  }
+  input.ax-bar::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(
+      to right,
+      var(--tint) 0%,
+      var(--tint) var(--pct, 50%),
+      rgba(255, 255, 255, .10) var(--pct, 50%),
+      rgba(255, 255, 255, .10) 100%
+    );
+  }
+  input.ax-bar::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 6px;
+    border-radius: 3px;
+    background: transparent;
+    border: 0;
+  }
+  input.ax-bar::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .10); }
+  input.ax-bar::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--tint); }
+  input.ax-bar::-moz-range-thumb { width: 12px; height: 6px; border: 0; border-radius: 3px; background: transparent; }
+
+  /* ---- 动效 ---- */
+  /* 条子的填充值是个自定义属性，注册成能过渡的类型，才能让它自己长过去 */
+  @property --pct { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+  input.ax-bar {
+    animation: axfill .75s cubic-bezier(.2,.9,.2,1) backwards !important;
+    transition: --pct .75s cubic-bezier(.2,.9,.2,1), filter .2s ease !important;
+  }
+  @keyframes axfill { from { --pct: 0%; } }
+
+  .row {
+    transition: transform .38s cubic-bezier(.2,.9,.2,1), border-color .25s ease, box-shadow .38s ease !important;
+  }
+  .row:hover {
+    transform: translateY(-2px) !important;
+    border-color: #4a5568 !important;
+    box-shadow: 0 12px 26px rgba(0,0,0,.4) !important;
+  }
+
+  .btn, .check, .run {
+    transition: transform .18s ease, filter .18s ease, border-color .2s ease,
+                background .2s ease, box-shadow .25s ease !important;
+  }
+  .btn:active, .check:active, .run:active { transform: scale(.97) !important; }
+
+  /* 切到这一页时，条目一条一条往下展开 */
+  @keyframes rowIn { from { opacity: 0; translate: 0 -10px; } }
+  .row { animation: rowIn .46s cubic-bezier(.2,.9,.2,1) backwards; }
+  .row:nth-child(1) { animation-delay: 0ms; }
+  .row:nth-child(2) { animation-delay: 38ms; }
+  .row:nth-child(3) { animation-delay: 76ms; }
+  .row:nth-child(4) { animation-delay: 114ms; }
+  .row:nth-child(5) { animation-delay: 152ms; }
+  .row:nth-child(6) { animation-delay: 190ms; }
+  .row:nth-child(7) { animation-delay: 228ms; }
+  .row:nth-child(8) { animation-delay: 266ms; }
+  .row:nth-child(9) { animation-delay: 304ms; }
+  .row:nth-child(10) { animation-delay: 342ms; }
+  .row:nth-child(11) { animation-delay: 380ms; }
+  .row:nth-child(n+12) { animation-delay: 418ms; }
+</style>
+</head>
+<body>
+<h1>心情面板</h1>
+<div class="uibar">
+  <label title="负面情绪被清零的那一刻响一声。开心高过 70 才会清零。"><input type="checkbox" id="ui-sound" checked> 清零声音</label>
+</div>
+
+<div class="calib" id="calib" hidden>
+  <div class="calib-t">在我们开始之前，先对一下表</div>
+  <div class="calib-d">你和我之前聊过多少？好感从哪儿起步，看这个——刚认识是陌生，聊久了就不该从陌生开始。</div>
+  <div class="calib-b">
+    <button class="opt" data-level="new" data-num="20" data-pct="20" type="button">
+      <span class="n">20<small>起步</small></span>
+      <span class="l">刚认识</span>
+      <span class="d">还客气着，问一句答一句</span>
+      <span class="bar"><i style="width:20%"></i></span>
+    </button>
+    <button class="opt" data-level="some" data-num="50" data-pct="50" type="button">
+      <span class="n">50<small>起步</small></span>
+      <span class="l">聊过一阵</span>
+      <span class="d">已经不算生人，会主动递话</span>
+      <span class="bar"><i style="width:50%"></i></span>
+    </button>
+    <button class="opt" data-level="old" data-num="75" data-pct="75" type="button">
+      <span class="n">75<small>起步</small></span>
+      <span class="l">处了很久</span>
+      <span class="d">老相识，不必从头熟</span>
+      <span class="bar"><i style="width:75%"></i></span>
+    </button>
+  </div>
+</div>
+<div id="empty-hint" style="display:none;max-width:760px;padding:26px 24px;margin-bottom:14px;background:var(--card);border:1px dashed var(--line);border-radius:6px;line-height:1.85;color:var(--text);backdrop-filter:blur(5px);box-shadow:0 18px 56px rgba(0,0,0,.5)">
+  <div style="font-size:15px;color:var(--gold);margin-bottom:10px;letter-spacing:1px">这里还没有任何心情</div>
+  <div style="font-size:13px">这个面板管的是<b style="color:var(--gold)">我每轮说话时的心情</b>。上面是空的，就代表我没有任何心情，说出来的话是平的。</div>
+  <div style="font-size:12px;margin-top:12px;color:var(--dim)">九根轴是固定的一套，面板里不做增删——想调整判断，改示例库就够了。</div>
+</div>
+
+<div class="banner" id="banner">
+  <b>还没有任何心情轴。</b>先把 DSH 整个关掉，再打开一次。
+  <span id="banner-detail" style="display:none"><br><span style="color:var(--dim);font-size:12px">还是没有的话：去 DSH 的插件列表里关掉这个插件、再打开一次；再不行，删掉 <code>%USERPROFILE%\.dsh\emotions.json</code>（macOS / Linux 是 <code>~/.dsh/emotions.json</code>）再重开 DSH——插件会用自带的九根轴重建一份。</span></span>
+</div>
+
+<div class="love-hero" id="love-hero" hidden></div>
+
+<div class="list" id="list"></div>
+
+<h2 id="trig-h2">触发方式</h2>
+<div class="trig" id="trig-block">
+  <div class="sub" style="margin:0 0 8px">只有一种：他说了什么话，哪根轴跟着动。原来的工具事件、此消彼长、两轴叠加，已由评分模型取代。</div>
+  <div class="hint" style="margin:0 0 10px;line-height:1.7">关键词只在<strong>意义非常确定、完全没有言外之意</strong>的时候才用——它唯一的用处是省 token：一眼能看死的句子，就不必再问模型一遍。只要有一点解释空间（举例、反讽、玩笑、指代不清），就交给模型。写成规则不但会误判（正则认不出「你在举例」和「你在扎人」），还会跟评分模型在同一根轴上重复加减分。</div>
+
+  <div class="sec"><div style="color:var(--dim);font-size:12px;margin:0 0 8px">他说什么话，我跟着变 · <span id="rule-count">0</span> 条 <button class="btn ghost small" data-focus="rule-pattern" style="float:right">＋ 加一条</button></div>
+  <div id="rules"></div>
+  <div class="addline">
+    <select id="rule-axis"></select>
+    <input id="rule-delta" type="number" value="5" style="width:70px" title="加减幅度">
+    <input id="rule-pattern" name="pattern" placeholder="正则，如 滚|傻|笨">
+    <button class="btn small" id="rule-add">加规则</button>
+    <button class="btn small ghost" id="rule-add-axis" title="一句话可以同时动好几个心情">＋ 再影响一个</button>
+  
+    <div id="rule-extra" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"></div>
+  </div>
+  </div>
+</div>
+
+<!--
+  这里原来有个「高级设置」折叠块，放 logRaw 开关。
+  2026-12-03 拿掉了：面板上不该再出现开关。
+  想停用直接在插件列表里关掉插件；想不留原句，写 ~/.dsh/mood-config.json（见 PRIVACY.md）。
+-->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Esc 关面板：这里在 iframe 里，键盘事件传不到父窗口，只能发消息上去。
+// 父窗口（client.js）收到 mood-close 就调 layout.selectPanel(null)。
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') window.parent.postMessage({ type: 'mood-close' }, '*');
+});
+
+let data = null;
+// 高级模式：client.js 用 ?adv=1 带进来（面板在 127.0.0.1:7799，跟 DSH 跨源，localStorage 不互通）。
+// 关着的时候：心情轴只能看不能拖，关键词规则整块不出现。
+// 数值是判官算出来的，手动拖会把它变成玩具；关键词是作者才需要碰的东西。
+const ADV = (() => {
+  try { return new URLSearchParams(location.search).get('adv') === '1' } catch { return false }
+})();
+let openKeys = new Set();
+
+// 九根轴的颜色：和实时页、状态行、插件图标共用同一套。
+// 改这里要顺手改 live.html 的 C 表和 icon.svg 的渐变色标，三处保持一致。
+const AXIS_COLORS = {
+  love: '#f08ba8', excited: '#f2c14e', shy: '#d68fe8', proud: '#f0954a',
+  sad: '#6f8fc4', nervous: '#5fa8a0', anger: '#d1503c', jealous: '#93a03c', moved: '#a284c9',
+};
+
+// 九根轴的显示顺序：正面五根在前，负面四根在后。
+// 这张表要跟 live.html 的 AXIS_ZH、lib/core.mjs 的 AXIS_ORDER 保持一致——
+// 三处顺序不一样的话，同一次对话在三个地方读出来是三种排列。
+const AXIS_ORDER = ['love', 'excited', 'shy', 'proud', 'moved', 'sad', 'nervous', 'anger', 'jealous'];
+const axisRank = (a) => {
+  const i = AXIS_ORDER.indexOf(a.key);
+  return i < 0 ? AXIS_ORDER.length : i;
+};
+
+function stageOf(v) {
+  // 与 lib/core.mjs 的 stageOf 保持同一套阈值：低 <25 / 中低 25-49 / 中高 50-74 / 高 >=75。
+  // 2026-12-04：四档，每格 25 分；配色沿用 low/mid/high/max 四套。
+  if (v >= 75) return ['高', 'max'];
+  if (v >= 50) return ['中高', 'high'];
+  if (v >= 25) return ['中低', 'mid'];
+  return ['低', 'low'];
+}
+function polOf(p) {
+  if (p === 'pos') return ['正', 'pos'];
+  if (p === 'neg') return ['负', 'neg'];
+  return ['中', 'neutral'];
+}
+const EVENT_ZH = { tool_error: '工具失败', tool_ok: '工具成功', turn_end: '一轮结束', task_done: '任务完成', long_silence: '久没说话' };
+function evZh(s) { return EVENT_ZH[s] || s; }
+function zhOf(key) { const a = (data && data.axes || []).find((x) => x.key === key); return a ? a.zh : key; }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1400);
+}
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  return r.json();
+}
+function axisOptions() {
+  return data.axes.map((a) => `<option value="${a.key}">${a.zh}</option>`).join('');
+}
+
+// 好感单独一块：面板最上面、粗条、大字。
+// 那八根是「这一会儿什么心情」，会自己散掉；好感是「我们处到哪了」，
+// 长在一个数量级上，也长在另一个时间尺度上。放在同一列里看不出分量。
+function renderLoveHero() {
+  const hero = document.getElementById('love-hero');
+  if (!hero) return;
+  const a = data.axes.find((x) => x.key === 'love');
+  if (!a) { hero.hidden = true; return; }
+  hero.hidden = false;
+  const pct = Math.max(0, Math.min(100, Number(a.value) || 0));
+  const label = stageOf(pct)[0];
+  hero.innerHTML = `
+    <div class="top"><span class="nm">好感</span><span class="st">我们处到哪了</span></div>
+    <div class="bar"><i></i><input type="range" min="0" max="100" value="${pct}" aria-label="好感"></div>
+    <div class="foot"><div class="num"><span class="v">${Math.round(pct)}</span><small>${label}</small></div></div>
+  `;
+  const bar = hero.querySelector('.bar i');
+  const vEl = hero.querySelector('.num .v');
+  const stageEl = hero.querySelector('.num small');
+  // 条子从 0 长出来。必须等浏览器真的画过一帧再改成目标宽度——
+  // 新插进来的节点在同一个 tick 里设 width，两次样式会被合并，transition 根本不触发，
+  // 结果就是「一上来就满格、没有动画」。
+  bar.style.width = '0%';
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => { bar.style.width = pct + '%'; });
+  });
+
+  // 数字从 0 滚到目标值，和条子一起长出来
+  const t0 = performance.now();
+  requestAnimationFrame(function step(now) {
+    const p = Math.min(1, (now - t0) / 700);
+    const eased = 1 - Math.pow(1 - p, 3);
+    vEl.textContent = Math.round(pct * eased);
+    if (p < 1) requestAnimationFrame(step);
+  });
+
+  const slider = hero.querySelector('input[type=range]');
+  if (ADV) {
+    slider.classList.add('live');
+    slider.addEventListener('input', () => {
+      const v = Number(slider.value);
+      bar.style.width = v + '%';
+      vEl.textContent = v;
+      stageEl.textContent = stageOf(v)[0];
+    });
+    slider.addEventListener('change', async () => {
+      data = await post('/api/set', { key: 'love', value: Number(slider.value), advanced: ADV });
+      render();
+    });
+  } else {
+    // 非高级：只给看。拖它只会在下一次判分时被覆盖。
+    slider.disabled = true;
+  }
+}
+
+function render() {
+  document.getElementById('banner').classList.toggle('show', data.empty);
+  // 空状态引导：一个轴都没有的时候把说明摊开
+  const hint = document.getElementById('empty-hint');
+  if (hint) hint.style.display = data.axes.length === 0 ? 'block' : 'none';
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  renderLoveHero();
+  // 数字从 0 滚到目标值，和条子一起长出来
+  function countUp(el, to, dur = 700) {
+    if (!el) return
+    const target = Number(to) || 0;
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased);
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = target;
+    };
+    requestAnimationFrame(step);
+  }
+
+  // 正面心情排上面、负面排下面；组内按固定顺序，不按当前值——
+  // 按值排的话，每轮数值一变，行的位置就跳一次，反而找不着。
+  // 好感不在这个列表里：它在最上面单独一块（见 renderLoveHero）。
+  const ordered = [...data.axes]
+    .filter((a) => a.key !== 'love')
+    .sort((x, y) => axisRank(x) - axisRank(y));
+  let lastPol = null;
+  for (const a of ordered) {
+    if (a.polarity !== lastPol && (a.polarity === 'pos' || a.polarity === 'neg')) {
+      const gh = document.createElement('div');
+      gh.className = 'gh';
+      gh.textContent = a.polarity === 'pos' ? '正面' : '负面';
+      list.appendChild(gh);
+      lastPol = a.polarity;
+    }
+    const [label, cls] = stageOf(a.value);
+    const [polTx, polCls] = polOf(a.polarity);
+    const tint = AXIS_COLORS[a.key] || '#93a4ba'; // 每根轴用自己的颜色，和状态行、图标那套一致
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.style.borderLeft = '2px solid ' + tint;
+    row.innerHTML = `
+      <div class="name"><input value="${a.zh}" data-k="${a.key}" data-f="zh" style="--tint:${tint}"></div>
+      <input type="range" class="ax-bar" min="0" max="100" value="${a.value}" data-k="${a.key}" style="--tint:${tint};--pct:${a.value}%">
+      <div class="num" style="color:${tint}">${a.value}</div>
+      <div class="stage ${cls}">${label}</div>
+    `;
+    list.appendChild(row);
+
+    const slider = row.querySelector('input[type=range]');
+    const num = row.querySelector('.num');
+    // 九根轴错开一点，条子依次长出来；数字跟着滚上去
+    slider.style.animationDelay = (list.children.length * 45) + 'ms';
+    countUp(num, a.value);
+    const stage = row.querySelector('.stage');
+    if (!ADV) {
+      // 非高级：只能看。拖它只会在下一次判分时被覆盖，还让人以为是自己调出来的。
+      slider.disabled = true;
+      slider.style.cursor = 'default';
+      slider.style.opacity = '.55';
+    } else {
+      slider.addEventListener('input', () => {
+        const v = Number(slider.value);
+        num.textContent = v;
+        const [l, c] = stageOf(v);
+        stage.textContent = l; stage.className = 'stage ' + c;
+      });
+      slider.addEventListener('change', async () => {
+        data = await post('/api/set', { key: a.key, value: Number(slider.value), advanced: ADV });
+      });
+    }
+    const nameInput = row.querySelector('.name input');
+    if (!ADV) {
+      // 非高级：名字也锁住。九根轴是一条一条踩出来的，改称呼只会让人以为能自定义。
+      // 真要放开，等 0.2.0 那版再放——那时候一起放回落速度、系数这些。
+      if (nameInput) { nameInput.readOnly = true; nameInput.style.cursor = 'default'; }
+    } else {
+      nameInput.addEventListener('change', async (e) => {
+        data = await post('/api/update', { key: a.key, zh: e.target.value, advanced: ADV });
+      });
+    }
+    // 展开箭头连同 detail 一起删了：展开里原来只剩「标签组」一项，
+    // 而标签组已经不再进提示（见 core.mjs），留着就是一个能改但没人用的框。
+    // 数据里的 tags 字段保留，留给以后的性格版。
+  }
+}
+
+function renderTriggers() {
+  const axisSel = axisOptions();
+  document.getElementById('rule-axis').innerHTML = axisSel;
+  document.getElementById('rule-count').textContent = data.rules.length;
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const short = (s, n = 18) => (String(s ?? '').length > n ? String(s).slice(0, n) + '…' : String(s ?? ''));
+
+  document.getElementById('rules').innerHTML = data.rules.map((r, i) => `
+    <div class="titem">
+      <span class="who" title="实际规则：${esc(r.pattern)}">他说的话里含「${esc(short(r.pattern, 12))}」</span>
+      <span class="arrow">→</span>
+      <span class="to">${esc(zhOf(r.axis))} ${r.delta > 0 ? '+' : ''}${r.delta}</span>
+      <button class="del" data-i="${i}" data-kind="rule">×</button>
+    </div>`).join('') || '<div class="hint" style="padding:4px 0">还没有对话规则</div>';
+
+  for (const b of document.querySelectorAll('button[data-kind="rule"]')) {
+    b.addEventListener('click', async () => {
+      data = await post('/api/rule-del', { index: Number(b.dataset.i) });
+      renderTriggers();
+      toast('删了');
+    });
+  }
+}
+
+function addExtraAxis() {
+  const box = document.getElementById('rule-extra')
+  if (!box) return
+  if (box.children.length >= 3) return toast('一条规则最多 4 个轴')
+  const row = document.createElement('div')
+  row.style.cssText = 'display:flex;gap:6px;align-items:center'
+  const opts = (data.axes || []).map(a => '<option value="' + a.key + '">' + esc(a.zh) + '</option>').join('')
+  row.innerHTML = '<select style="width:110px">' + opts + '</select>'
+    + '<input type="number" value="-3" step="1" style="width:62px" title="正数涨、负数跌">'
+    + '<button class="btn small" style="padding:0 8px">×</button>'
+  row.querySelector('button').onclick = () => row.remove()
+  box.appendChild(row)
+}
+
+function readRuleDeltas() {
+  const main = { axis: document.getElementById('rule-axis').value, delta: Number(document.getElementById('rule-delta').value) || 0 }
+  const box = document.getElementById('rule-extra')
+  const extra = box ? Array.from(box.children).map(r => {
+    const s = r.querySelector('select'), i = r.querySelector('input')
+    return { axis: s ? s.value : '', delta: i ? Number(i.value) || 0 : 0 }
+  }).filter(e => e.axis && e.delta !== 0) : []
+  return [main, ...extra].filter(e => e.axis && e.delta !== 0)
+}
+
+
+// 增删轴的入口已经移除：九根轴固定，不做增删。
+// 想调整判断，改示例库（示例标签页），不动轴。
+
+document.getElementById('rule-add').addEventListener('click', async () => {
+  const effects = readRuleDeltas();
+  if (!effects.length) return toast('至少要有一个心情和加减幅度');
+  const r = await post('/api/rule-add', {
+    deltas: effects,
+    pattern: document.getElementById('rule-pattern').value.trim(),
+  });
+  if (r.error) return toast(r.error);
+  data = r;
+  document.getElementById('rule-pattern').value = '';
+  const extra = document.getElementById('rule-extra');
+  if (extra) extra.innerHTML = '';
+  renderTriggers(); toast(effects.length > 1 ? '规则加了（影响 ' + effects.length + ' 个）' : '规则加了');
+});
+// 事件 / 联动 / 组合 / 自定义触发：2026-12-03 全部移除，只留关键词规则。
+// 想恢复的话，那部分 HTML 和接口在 backups 里，或者从 upstream 拉。
+
+for (const b of document.querySelectorAll('button[data-focus]')) {
+  b.addEventListener('click', () => { const el = document.getElementById(b.dataset.focus); if (el) el.focus() })
+}
+(function(){
+  const b = document.getElementById('rule-add-axis')
+  if (b) b.onclick = () => addExtraAxis()
+})();
+// 非高级：关键词规则整块不出现，连渲染都不用跑
+if (!ADV) {
+  for (const id of ['trig-h2', 'trig-block']) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  }
+} else {
+  // 高级才给路径这种细节，普通用户看了只会发慌
+  const det = document.getElementById('banner-detail');
+  if (det) det.style.display = 'inline';
+}
+fetch('/api/state').then((r) => r.json()).then((d) => {
+  data = d; render(); if (ADV) renderTriggers();
+});
+// 顶部开关：读一次、改一次。存服务器那侧，聊天页每 8 秒拉 /state 时会一起带到。
+(function () {
+  const box = document.getElementById('ui-sound');
+  if (!box) return;
+  fetch('/api/ui')
+    .then((r) => r.json())
+    .then((u) => {
+      box.checked = u.sound !== false
+      const calib = document.getElementById('calib')
+      if (calib) calib.hidden = u.calibrated === true
+    })
+    .catch(() => {});
+  box.addEventListener('change', () => {
+    fetch('/api/ui', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sound: box.checked }),
+    })
+      .then((r) => r.json())
+      .then((u) => toast(u.sound ? '清零声音开着' : '清零声音关了'))
+      .catch(() => toast('没存上'));
+  });
+})();
+// 首次校准：点哪一档都好，演完仪式就藏起来，以后不再问
+(function () {
+  const box = document.getElementById('calib');
+  if (!box) return;
+  const cards = [...box.querySelectorAll('button[data-level]')];
+
+  const undo = (picked) => {
+    cards.forEach((x) => { x.disabled = false; x.classList.remove('gone'); });
+    if (picked) picked.classList.remove('chosen');
+  };
+
+  cards.forEach((b) => {
+    b.addEventListener('click', () => {
+      if (box.classList.contains('closing')) return;
+      cards.forEach((x) => { x.disabled = true; });
+      // 先演：这张亮起来、条子涨满，另外两张淡掉
+      b.classList.add('chosen');
+      cards.forEach((x) => { if (x !== b) x.classList.add('gone'); });
+
+      // 等这一下演完，再落数据，最后整块收起来
+      setTimeout(() => {
+        fetch('/api/calibrate', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ level: b.dataset.level }),
+        })
+          .then((r) => r.json())
+          .then((j) => {
+            if (!j.ok) { toast(j.error || '没存上'); undo(b); return; }
+            box.classList.add('closing');
+            setTimeout(() => {
+              box.hidden = true;
+              box.classList.remove('closing');
+              toast('对上了，好感从 ' + Math.round(j.love) + ' 起步');
+              fetch('/api/state').then((r) => r.json()).then((d) => { data = d; render(); });
+            }, 440);
+          })
+          .catch(() => { toast('没存上'); undo(b); });
+      }, 620);
+    });
+  });
+})();
+</script>
+</body>
+</html>
+
+
+
+

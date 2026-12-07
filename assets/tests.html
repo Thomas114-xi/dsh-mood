@@ -1,0 +1,504 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>测题</title>
+<style>
+  :root { color-scheme: dark }
+  * { box-sizing: border-box }
+  body {
+    background:#16181d; color:#d6dbe3; margin:0; padding:16px 20px 24px;
+    font:13px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  h2 { font-size:12px; font-weight:600; color:#8ea3ba; letter-spacing:.04em; margin:0 0 8px }
+  .tip {
+    color:#8ea3ba; font-size:11.5px; line-height:1.65;
+    padding:8px 11px; margin-bottom:14px;
+    background:rgba(120,150,190,.07); border-left:2px solid rgba(120,150,190,.35); border-radius:4px;
+  }
+  .row { border-left:2px solid rgba(111,143,196,.4); padding:7px 0 10px 12px; margin-bottom:8px }
+  .line1 { display:flex; gap:8px; align-items:baseline; font-size:10.5px; color:#5f6f82; flex-wrap:wrap }
+  .hasprev { padding:0 6px; border-radius:4px; background:rgba(111,143,196,.15); color:#8ea3ba }
+  .prev { font-size:11.5px; color:#6f8095; margin-bottom:2px }
+  .text { margin:2px 0 1px; color:#e8eef6; font-size:13px }
+  .line2 { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:5px; font-size:11.5px }
+  .lv { padding:0 6px; border-radius:4px; background:#232b38; color:#93a2b5 }
+  .del {
+    margin-left:auto; flex:none; padding:1px 8px; font-size:11px;
+    background:transparent; border:1px solid rgba(224,102,102,.35); border-radius:5px;
+    color:#c98a8a; cursor:pointer;
+  }
+  .del:hover { border-color:#e06666; color:#f0a0a0 }
+  .edit {
+    padding:1px 8px; font-size:11px; background:transparent;
+    border:1px solid rgba(120,150,190,.35); border-radius:5px; color:#8ea3ba; cursor:pointer;
+  }
+  .edit:hover { border-color:#6f8fc4; color:#dce6f5 }
+  .editbox { margin-top:8px; padding:8px 10px; background:rgba(120,150,190,.06); border-radius:6px }
+  .editbox .erow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px }
+  .editbox select {
+    background:#15171c; color:#e8e6e3; border:1px solid #2f343d; border-radius:6px;
+    padding:3px 8px; font:inherit; font-size:12px;
+  }
+  .fbtn {
+    border:1px solid #2f343d; background:#15171c; color:#c9cdd3; border-radius:999px;
+    padding:2px 10px; font:inherit; font-size:11px; cursor:pointer;
+  }
+  .fbtn.on { border-color:#6f8fc4; background:#22304a; color:#dfe8f7 }
+  .ebsave { padding:2px 12px; font-size:11px; background:#22304a; border:1px solid #6f8fc4;
+    border-radius:6px; color:#dfe8f7; cursor:pointer }
+  .empty { color:#5f6f82; font-size:12px }
+  #toast {
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+    background:rgba(20,26,34,.95); border:1px solid #2c3b4d; color:#dce6f5;
+    font-size:12px; padding:7px 14px; border-radius:6px; opacity:0;
+    transition:opacity .18s; pointer-events:none;
+  }
+  #toast.show { opacity:1 }
+  details {
+    margin-bottom: 14px; font-size: 11.5px; color: #9aa8ba;
+    background: rgba(120,150,190,.06); border-left: 2px solid rgba(120,150,190,.3);
+    border-radius: 4px; padding: 7px 11px;
+  }
+  summary { cursor: pointer; color: #8ea3ba; }
+  details ol { margin: 8px 0 0; padding-left: 18px; }
+  details li { margin-bottom: 5px; line-height: 1.6; }
+  details b { color: #d6dbe3; font-weight: 600; }
+  details .warn { color: #e0a05a; }
+  .topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.check {
+  border: 1px solid rgba(120,150,190,.35); background: transparent; color: #9aa0a8;
+  border-radius: 10px; padding: 9px 14px;
+}
+.check:hover { border-color: #6f8fc4; color: #dce6f5; }
+.prog-wrap { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
+.prog-bar { flex: 1; height: 6px; background: #232830; border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; width: 0%; background: #6f8fc4; transition: width .3s; }
+.prog-text { flex: none; font-size: 11.5px; color: #8ea3ba; font-variant-numeric: tabular-nums; }
+.check-out {
+  margin: 8px 0 12px; padding: 10px 12px; font-size: 12px; line-height: 1.7;
+  border: 1px solid #2a3038; border-radius: 10px; background: rgba(20,24,30,.6);
+}
+.check-out .bad { color: #d98d8d; }
+.check-out .good { color: #8fb98a; }
+.check-out .p { margin: 3px 0 3px 14px; color: #c9a35f; }
+  .run {
+    border: 1px solid rgba(111,143,196,.5); background: rgba(111,143,196,.15); color: #cfe0f5;
+    border-radius: 8px; padding: 6px 16px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .run:hover { border-color: #6f8fc4; background: rgba(111,143,196,.25) }
+  .run:disabled { opacity: .5; cursor: default }
+  .res-head { font-size: 12px; color: #9fb08a; font-variant-numeric: tabular-nums }
+  .axis-detail { font-size: 11.5px; color: #7d8fa5; margin-bottom: 12px; font-variant-numeric: tabular-nums }
+  .res-list { margin-bottom: 14px; border-left: 2px solid rgba(224,160,90,.4); padding-left: 12px }
+  .res-row { margin-bottom: 8px }
+  .res-text { font-size: 12.5px; color: #e8eef6 }
+  .res-diff { font-size: 11px; color: #a08878; font-variant-numeric: tabular-nums }
+  .why { color: #d98d8d; font-size: 10.5px }
+
+  /* 切到这一页时，条目一条一条往下展开 */
+  @keyframes rowIn { from { opacity: 0; translate: 0 -10px; } }
+  .row { animation: rowIn .46s cubic-bezier(.2,.9,.2,1) backwards; }
+  .row:nth-child(1) { animation-delay: 0ms; }
+  .row:nth-child(2) { animation-delay: 38ms; }
+  .row:nth-child(3) { animation-delay: 76ms; }
+  .row:nth-child(4) { animation-delay: 114ms; }
+  .row:nth-child(5) { animation-delay: 152ms; }
+  .row:nth-child(6) { animation-delay: 190ms; }
+  .row:nth-child(7) { animation-delay: 228ms; }
+  .row:nth-child(8) { animation-delay: 266ms; }
+  .row:nth-child(9) { animation-delay: 304ms; }
+  .row:nth-child(10) { animation-delay: 342ms; }
+  .row:nth-child(11) { animation-delay: 380ms; }
+  .row:nth-child(n+12) { animation-delay: 418ms; }
+
+  /* 按钮手感：悬停轻抬，按下回缩 */
+  button, .btn {
+    transition: transform .16s ease, filter .16s ease, border-color .2s ease, background .2s ease, opacity .2s ease;
+  }
+  button:hover, .btn:hover { transform: translateY(-1px); }
+  button:active, .btn:active { transform: translateY(0) scale(.96); }
+  button:disabled { transform: none !important; }
+
+  /* 错题里那段「它读成什么 / 送进去的材料」 */
+  .res-ctx { font-size: 11.5px; color: #8ea3ba; margin-top: 3px; }
+  .res-ctx b { color: #cfe0f5; font-weight: 600; }
+  .res-ctx.dim { color: #6f7783; }
+  .res-in { margin-top: 5px; }
+  .res-in summary { font-size: 11px; color: #6f8fc4; cursor: pointer; }
+  .res-in pre {
+    margin: 6px 0 0; padding: 8px 10px; background: #15171c; border: 1px solid #2a2e36;
+    border-radius: 8px; font: 11.5px/1.7 Consolas, "Microsoft YaHei", monospace;
+    color: #b9c3d1; white-space: pre-wrap; word-break: break-word;
+  }
+</style>
+
+<h2>测题</h2>
+<div class="tip">
+  这些是<strong>考卷</strong>，永远不进 prompt——进了就等于把考题当练习题。<br>
+  教材只有两样：提示词里的 <strong>R1–R5</strong>（字面不能当真的五种），加上几条两可的锚点。五类之外的话字面可信，它们的句子就住在这儿，当考卷。<br>
+  判分：<strong>只看方向</strong>——该有哪几根、朝哪边。档位只当参考，多给一两档不算错。
+</div>
+
+<div class="topbar">
+  <button class="check" id="check">✓ 教材自检</button>
+  <button class="run" id="run">▷ 跑一轮测试</button>
+  <span id="res-head"></span>
+</div>
+<div id="prog-wrap" class="prog-wrap" hidden>
+  <div class="prog-bar"><div id="prog-fill" class="prog-fill"></div></div>
+  <span id="prog-text" class="prog-text"></span>
+</div>
+<div id="check-out" class="check-out" hidden></div>
+<div id="axis-detail" class="axis-detail"></div>
+<div id="result"></div>
+
+<details>
+  <summary>看到错题，接下来怎么做</summary>
+  <ol>
+    <li><b>档位错</b>（该弱判成无）——多半是 energy 给低了。加一条同类型的、标成「弱」的，让档位附近有东西可依。</li>
+    <li><b>股数错</b>（该「不满+伤心」只给了不满）——「指向助手就给两股」那条被读漏了。加一条多股叠加的，或者回去改提示词。</li>
+    <li><b>方向错</b>（反讽判成开心）——最严重。多半是库里根本没这类示例，它只能凭字面。补一条。</li>
+    <li><b>该退没退</b>（听得懂的话它说判不了）——canJudge 太保守。加一条「这种也能判」，把退让线收回来。</li>
+    <li><b>库里有一条把它带偏了</b>——最隐蔽。别用新示例硬顶，去找那条旧示例改掉或删掉。</li>
+  </ol>
+  <p style="margin:8px 0 0">
+    加示例时记住一句：<b>一条示例只教一件事</b>——我加这条，是在补哪个坑？<br>
+    <span class="warn">改完必须重跑。</span>改示例有副作用：补了反讽，可能把「你是真有两下子」也带成反讽。不重跑发现不了。
+  </p>
+</details>
+<div id="list"><div class="empty">读取中…</div></div>
+<div id="toast"></div>
+
+<script>
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") window.parent.postMessage({ type: "mood-close" }, "*");
+});
+
+const esc = (s) => (s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+// 加减号外行猜不出方向，显示换成箭头；数据里仍是「开心+」
+const FEEL_ARROW = { "+": "↑", "-": "↓" };
+const feelLabel = (f) => String(f).replace(/[+-]$/, (s) => FEEL_ARROW[s] || s);
+
+// 有编辑框开着就不能重画列表——重画会把正在改的东西一起清掉。
+// 这是自动刷新（20 秒一次）害的，不是没保存。
+let editing = false;
+
+async function paint() {
+  if (editing) return;
+  const el = document.getElementById("list");
+  try {
+    const j = await (await fetch("/api/gold")).json();
+    const items = j.examples || [];
+    if (!items.length) {
+      el.innerHTML = '<div class="empty">还没有测题。示例库满 30 条之后，新收的句子会自动进这里。</div>';
+      return;
+    }
+    // 倒序：新收的题排在最上面，一眼能看到刚进来的。
+    // 编号仍用它在线上的原始位置（第 N 题），所以从上往下是 81、80、79……
+    // 编号不跟着排序变——不然「第几题」每次收题都会整体错位，改和删也对不上。
+    const order = items.map((e, i) => ({ e, i })).reverse()
+    el.innerHTML = '<div class="empty" style="margin-bottom:8px">共 ' + items.length + ' 题</div>'
+      + order.map(({ e, i }) => {
+        const feels = (e.feel || []).map(feelLabel).join("、") || "—";
+        return '<div class="row">'
+          + '<div class="line1"><span>第 ' + (i + 1) + ' 题</span>'
+          + (e.prev ? '<span class="hasprev">带上句</span>' : "") + "</div>"
+          + (e.prev ? '<div class="prev">上一条：' + esc(e.prev) + "</div>" : "")
+          + (e.reply ? '<div class="prev reply">助手回的是：' + esc(e.reply) + "</div>" : "")
+          + '<div class="text">' + esc(e.text) + "</div>"
+          + '<div class="line2"><span class="lv">' + esc(e.level || "无") + "</span><span>" + esc(feels) + "</span>"
+          + '<button class="edit" data-i="' + i + '">改</button>'
+          + '<button class="del" data-i="' + i + '">删掉</button>'
+          + "</div>"
+          + '<div class="editbox" id="eb' + i + '" hidden></div>'
+          + "</div>";
+      }).join("");
+    for (const b of el.querySelectorAll("button.del")) {
+      b.onclick = () => del(Number(b.dataset.i), items);
+    }
+    for (const b of el.querySelectorAll("button.edit")) {
+      b.onclick = () => openEdit(Number(b.dataset.i), items);
+    }
+  } catch (e) {
+    el.innerHTML = '<div class="empty">读不到测题：' + esc(e.message) + "</div>";
+  }
+}
+
+const LEVELS = ["强", "弱", "无"];
+const BASES = ["开心", "害羞", "得意", "感动", "伤心", "紧张", "不满", "吃醋"];
+
+// 这一股现在标到第几级、哪个方向（0 = 没标）
+function levelOf(list, base) {
+  const hit = (list || []).find((f) => String(f).startsWith(base));
+  if (!hit) return { n: 0, dir: "" };
+  const sign = hit.slice(base.length);
+  return { n: sign.length, dir: sign[0] };
+}
+
+// 测题也得能改标注：存量题是按旧规则标的，规则一改答案就过时了。
+// 改标注不等于教它——这道题还是没进 prompt，判官照样看不见。
+function openEdit(i, items) {
+  const box = document.getElementById("eb" + i);
+  if (!box) return;
+  if (!box.hidden) {
+    box.hidden = true;
+    box.textContent = "";
+    editing = false;
+    return;
+  }
+
+  const src = items[i];
+  let level = src.level || "无";
+  let feel = (src.feel || []).slice();
+
+  box.textContent = "";
+  box.hidden = false;
+  editing = true;
+
+  const row1 = document.createElement("div");
+  row1.className = "erow";
+  const sel = document.createElement("select");
+  for (const lv of LEVELS) {
+    const o = document.createElement("option");
+    o.value = lv;
+    o.textContent = lv;
+    if (lv === level) o.selected = true;
+    sel.append(o);
+  }
+  sel.onchange = () => { level = sel.value; };
+  row1.append(document.createTextNode("档位"), sel);
+  box.append(row1);
+
+  const row2 = document.createElement("div");
+  row2.className = "erow";
+  const paints = [];
+  for (const base of BASES) {
+    for (const dir of ["+", "-"]) {
+      const b = document.createElement("button");
+      b.className = "fbtn";
+      b.type = "button";
+      const paint = () => {
+        const now = levelOf(feel, base);
+        const own = now.dir === dir ? 1 : 0;
+        b.textContent = base + dir;
+        b.classList.toggle("on", own > 0);
+      };
+      b.onclick = () => {
+        const now = levelOf(feel, base);
+        const on = now.dir === dir && now.n > 0;
+        feel = feel.filter((f) => !String(f).startsWith(base));
+        if (!on) feel.push(base + dir);
+        paints.forEach((p) => p());
+      };
+      paints.push(paint);
+      paint();
+      row2.append(b);
+    }
+  }
+  box.append(row2);
+
+  const row3 = document.createElement("div");
+  row3.className = "erow";
+  const save = document.createElement("button");
+  save.className = "ebsave";
+  save.type = "button";
+  save.textContent = "保存这道题";
+  save.onclick = async () => {
+    const next = items.slice();
+    next[i] = {
+      ...src,
+      level: level,
+      feel: level === "无" ? [] : feel.slice(),
+    };
+    try {
+      const r = await (await fetch("/api/gold", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ examples: next }),
+      })).json();
+      toast(r.ok ? "改好了" : "没改上：" + (r.errors || []).join("；"));
+      if (r.ok) {
+        editing = false;
+        paint();
+      }
+    } catch (e) {
+      toast("连不上面板服务：" + e.message);
+    }
+  };
+  row3.append(save);
+  box.append(row3);
+}
+
+async function del(i, items) {  const next = items.slice();
+  next.splice(i, 1);
+  try {
+    const r = await (await fetch("/api/gold", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ examples: next }),
+    })).json();
+    toast(r.ok ? "删了" : "没删掉：" + (r.errors || []).join("；"));
+    if (r.ok) paint();
+  } catch (e) {
+    toast("连不上面板服务：" + e.message);
+  }
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+// 跑测试要调模型，而面板进程碰不到模型——所以是「丢请求 → 主进程跑 → 读结果」。
+// 一次 20 题，大概几十秒。按钮点下去轮询等着。
+// 跑之前先自检：规则、示例、测题三方对不上，跑出来的分数没意义。
+// 对不上就拦住，别浪费那几十次调用。
+async function checkFirst() {
+  const out = document.getElementById("check-out");
+  try {
+    const j = await (await fetch("/api/check-consistency")).json();
+    out.hidden = false;
+    if (j.ok) {
+      const n = j.summary || {};
+      out.innerHTML =
+        '<span class="good">✓ 教材对得上</span>　' +
+        (n.rules || 0) + ' 条规则 / ' + (n.examples || 0) + ' 条示例 / ' +
+        (n.gold || 0) + ' 条考卷　' +
+        '规则覆盖了 ' + (n.axesCovered || []).join('、');
+      return true;
+    }
+    out.innerHTML =
+      '<span class="bad">✗ 教材里有矛盾，先改再跑</span><br>' +
+      (j.problems || []).map((p) => '<div class="p">· ' + p.msg + '</div>').join('');
+    return false;
+  } catch (e) {
+    out.hidden = false;
+    out.innerHTML = '<span class="bad">检查跑不起来：' + e.message + '</span>';
+    return false;
+  }
+}
+
+// 画进度条：主进程每判完一题写一次文件，这里读出来
+async function paintProgress() {
+  const wrap = document.getElementById("prog-wrap");
+  const fill = document.getElementById("prog-fill");
+  const txt = document.getElementById("prog-text");
+  try {
+    const j = await (await fetch("/api/test-progress")).json();
+    if (j.idle || !j.total) {
+      wrap.hidden = true;
+      return;
+    }
+    wrap.hidden = false;
+    const pctv = Math.min(100, Math.round((j.done / j.total) * 100));
+    fill.style.width = pctv + "%";
+    txt.textContent = j.done + " / " + j.total + "　" + pctv + "%";
+  } catch {
+    wrap.hidden = true;
+  }
+}
+
+async function runTest() {
+  const btn = document.getElementById("run");
+  const head = document.getElementById("res-head");
+  btn.disabled = true;
+  btn.textContent = "先查一遍…";
+  head.textContent = "";
+  try {
+    // 不一致就别跑了——问题不在模型，在教材
+    const clean = await checkFirst();
+    if (!clean) {
+      toast("教材里有矛盾，先看上面的提示");
+      return;
+    }
+    btn.textContent = "跑着呢…";
+    const r = await (await fetch("/api/run-test", { method: "POST" })).json();
+    if (!r.ok) { toast(r.note || "发不出请求"); return; }
+    for (let i = 0; i < 200; i++) {
+      await new Promise((res) => setTimeout(res, 1000));
+      // 顺便看一眼进度
+      paintProgress();
+      let j = null;
+      try { j = await (await fetch("/api/run-test")).json(); } catch { continue; }
+      if (j && j.ok) { paintResult(j); btn.textContent = "▷ 再跑一轮"; return; }
+      if (j && j.ok === false && j.note && j.note !== "还没有结果") { toast(j.note); return; }
+    }
+    toast("等太久了，可能没跑起来（看日志）");
+  } catch (e) {
+    toast("跑不起来：" + e.message);
+  } finally {
+    btn.disabled = false;
+    if (btn.textContent === "跑着呢…") btn.textContent = "▷ 跑一轮测试";
+  }
+}
+
+function paintResult(j) {
+  const box = document.getElementById("result");
+  const head = document.getElementById("res-head");
+  const pct = (x) => Math.round((x || 0) * 100) + "%";
+  head.textContent =
+    "判对 " + pct(j.feelRate) +
+    "　（档位 " + pct(j.levelRate) + " 仅供参考）" +
+    (j.axisF1 != null ? "　每股 F1 " + pct(j.axisF1) : "") +
+    "　（" + j.total + " 题）";
+  if (j.axes) {
+    const a = j.axes;
+    const detail = document.getElementById("axis-detail");
+    if (detail) {
+      detail.textContent =
+        "每股：判了 " + a.got + " 股，其中 " + a.hit + " 股对（准 " +
+        pct(j.precision) + "）；该标 " + a.want + " 股，覆盖 " + pct(j.recall);
+    }
+  }
+  const bad = j.bad || [];
+  if (!bad.length) {
+    box.innerHTML = '<div class="tip">这一轮全对。要么它真的学会了，要么题目太简单——换一批更刁的。</div>';
+    return;
+  }
+  box.innerHTML = bad.map((b) => {
+    // 每条错题摊开给人看：走的是哪一道、它把话读成了什么、送进去的材料长什么样。
+    // 只有「应什么、判什么」等于黑箱——分不清是没看懂，还是材料给少了。
+    const who = b.route === "judge" ? "二审" : b.route === "gate" ? "初审" : "";
+    const read = b.read
+      ? [b.read.a1, b.read.a2, b.read.b].filter(Boolean).join("　／　")
+      : "";
+    return '<div class="res-row">'
+      + '<div class="res-text">' + esc(b.text)
+      + (b.why ? '　<span class="why">' + esc(b.why) + "</span>" : "") + "</div>"
+      + '<div class="res-diff">应 ' + esc(b.want) + "　→　判成 " + esc(b.got) + "</div>"
+      + (who ? '<div class="res-ctx">' + who + (b.atmos ? "　氛围：<b>" + esc(b.atmos) + "</b>" : "") + "</div>" : "")
+      + (read ? '<div class="res-ctx">它读成：' + esc(read) + "</div>" : "")
+      + (b.basis ? '<div class="res-ctx dim">依据：' + esc(b.basis) + "</div>" : "")
+      + (b.input
+        ? '<details class="res-in"><summary>送进去的材料</summary><pre>' + esc(b.input) + "</pre></details>"
+        : "")
+      + "</div>";
+  }).join("");
+}
+
+document.getElementById("run").addEventListener("click", runTest);
+document.getElementById("check").addEventListener("click", checkFirst);
+
+// 脚本挂了的话，把错因写进列表里——不然页面只会停在「读取中…」，看不出是哪一步坏的。
+window.addEventListener("error", (ev) => {
+  const el = document.getElementById("list");
+  if (!el) return;
+  el.innerHTML = '<div class="empty">脚本出错：' + esc(ev.message)
+    + '<br>位置：第 ' + ev.lineno + ' 行</div>';
+});
+
+paint();
+setInterval(paint, 20000);
+
+// 一进页面就读一次进度，之后每 2 秒刷一次。
+// 原来进度只在 runTest 那个 1 秒循环里画，页面一关就断——
+// 后台还在跑，重开却什么都看不见。进度是文件，谁打开谁就该能读到。
+paintProgress();
+setInterval(paintProgress, 2000);
+</script>
+
+
+
+

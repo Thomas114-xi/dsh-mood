@@ -1,0 +1,185 @@
+﻿<!doctype html>
+<meta charset="utf-8">
+<title>异常</title>
+<style>
+  :root { color-scheme: dark }
+  * { box-sizing: border-box }
+  body {
+    background:#16181d; color:#d6dbe3; margin:0; padding:16px 20px 24px;
+    font:13px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  h2 { font-size:12px; font-weight:600; color:#8ea3ba; letter-spacing:.04em; margin:0 0 8px }
+  .tip {
+    color:#9fb08a; font-size:11.5px; line-height:1.65;
+    padding:8px 11px; margin-bottom:14px;
+    background:rgba(159,176,138,.08); border-left:2px solid rgba(159,176,138,.4); border-radius:4px;
+  }
+  .row { border-left:2px solid rgba(224,160,90,.5); padding:7px 0 10px 12px; margin-bottom:8px }
+  .line1 { display:flex; gap:8px; align-items:baseline; font-size:10.5px; color:#5f6f82; font-variant-numeric:tabular-nums; flex-wrap:wrap }
+  .text { margin:2px 0 1px; color:#e8eef6; font-size:13px }
+  .line2 { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:5px; font-size:11.5px }
+  .kind { padding:0 6px; border-radius:4px; background:#3a2f1d; color:#e0a05a; font-size:11px }
+  .kind.soft { background:#2b2f39; color:#8f9db3 }
+  .lv { padding:0 6px; border-radius:4px; background:#232b38; color:#93a2b5 }
+  .getex {
+    margin-left:auto; flex:none; width:22px; height:22px; padding:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:transparent; border:1px solid rgba(120,150,190,.35); border-radius:5px;
+    color:#8ea3ba; font-size:13px; line-height:1; cursor:pointer;
+  }
+  .getex:hover { border-color:#6f8fc4; color:#dce6f5 }
+  .getex.done { border-color:rgba(111,185,138,.5); color:#6fb98a }
+  .empty { color:#5f6f82; font-size:12px }
+  #toast {
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+    background:rgba(20,26,34,.95); border:1px solid #2c3b4d; color:#dce6f5;
+    font-size:12px; padding:7px 14px; border-radius:6px; opacity:0;
+    transition:opacity .18s; pointer-events:none;
+  }
+  #toast.show { opacity:1 }
+
+  /* 切到这一页时，条目一条一条往下展开 */
+  @keyframes rowIn { from { opacity: 0; translate: 0 -10px; } }
+  .row { animation: rowIn .46s cubic-bezier(.2,.9,.2,1) backwards; }
+  .row:nth-child(1) { animation-delay: 0ms; }
+  .row:nth-child(2) { animation-delay: 38ms; }
+  .row:nth-child(3) { animation-delay: 76ms; }
+  .row:nth-child(4) { animation-delay: 114ms; }
+  .row:nth-child(5) { animation-delay: 152ms; }
+  .row:nth-child(6) { animation-delay: 190ms; }
+  .row:nth-child(7) { animation-delay: 228ms; }
+  .row:nth-child(8) { animation-delay: 266ms; }
+  .row:nth-child(9) { animation-delay: 304ms; }
+  .row:nth-child(10) { animation-delay: 342ms; }
+  .row:nth-child(n+11) { animation-delay: 380ms; }
+
+  /* 按钮手感：悬停轻抬，按下回缩 */
+  button, .btn {
+    transition: transform .16s ease, filter .16s ease, border-color .2s ease, background .2s ease, opacity .2s ease;
+  }
+  button:hover, .btn:hover { transform: translateY(-1px); }
+  button:active, .btn:active { transform: translateY(0) scale(.96); }
+  button:disabled { transform: none !important; }
+</style>
+
+<h2>异常</h2>
+<div class="tip">
+  这里挑出来的不是插件坏了，是<strong>还能再准一点</strong>的地方。<br>
+  想调就点右边的 ＋，把这句话收进示例库改它；不想管也没关系，它不影响别的判断。
+</div>
+<div id="list"><div class="empty">读取中…</div></div>
+<div id="toast"></div>
+
+<script>
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") window.parent.postMessage({ type: "mood-close" }, "*");
+});
+
+const esc = (s) => (s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const t = (ts) => new Date(ts).toTimeString().slice(0, 8);
+const EMO_WORDS = /烦|累|算了|难受|不爽|服了|无语|失望|讨厌|气死/;
+
+// 四类异常。前两类用户能动手，「插件问题」那类看一眼就行。
+// soft: true 表示这条不是用户该改的，只是让他知道有这么回事。
+const KINDS = {
+  二审判空: { soft: false, hint: "送进二审了，却没换来任何一个判断——这一趟钱白花了" },
+  判空带心情词: { soft: false, hint: "明明有心情词，却判成了没心情" },
+  长句判不了: { soft: false, hint: "这么长的句子它说判不了" },
+  同句不同判: { soft: true, hint: "同一句话给过两个结果，模型自己不稳" },
+  判断失败: { soft: true, hint: "输出没解析出来，技术故障" },
+};
+
+function judgeOf(e, all) {
+  const out = [];
+  const text = String(e.text || "").trim();
+  const feel = e.feel || [];
+  if (e.failed) out.push("判断失败");
+  // 二审是靠初审拿不准才叫起来的。叫起来却什么都没判出来，这一趟就是白花。
+  if (e.route === "judge" && !feel.length && e.canJudge !== false) out.push("二审判空");
+  if (!feel.length && EMO_WORDS.test(text)) out.push("判空带心情词");
+  if (e.canJudge === false && text.length > 8) out.push("长句判不了");
+  // 同一句话两次判得不一样：只比「哪几根、朝哪边」，档位不同不算。
+  const sig = (x) => (x.feel || []).join(",");
+  const same = all.filter((x) => String(x.text || "").trim() === text);
+  if (same.length > 1 && new Set(same.map(sig)).size > 1) out.push("同句不同判");
+  return out;
+}
+
+async function paint() {
+  const el = document.getElementById("list");
+  try {
+    const j = await (await fetch("/api/live?n=200")).json();
+    const all = j.items || [];
+    const hits = [];
+    for (const e of all) {
+      const kinds = judgeOf(e, all);
+      if (kinds.length) hits.push({ e, kinds });
+    }
+    if (!hits.length) {
+      el.innerHTML = '<div class="empty">没挑出异常的，挺好</div>';
+      return;
+    }
+    el.innerHTML = hits.map(({ e, kinds }) => {
+      const tags = kinds.map((k) => {
+        const def = KINDS[k] || { soft: true, hint: "" };
+        return '<span class="kind' + (def.soft ? " soft" : "") + '" title="' + esc(def.hint) + '">' + esc(k) + "</span>";
+      }).join("");
+      return '<div class="row">'
+        + '<div class="line1"><span>' + t(e.ts) + "</span><span>" + (e.route === "judge" ? "二审" : "初审") + "</span><span>" + (e.canJudge === false ? "判不了" : "能判") + "</span></div>"
+        + '<div class="text">' + esc(e.text) + "</div>"
+        + '<div class="line2"><span class="lv">' + esc(e.level || "无") + "</span>" + tags
+        + '<button class="getex" data-i="' + all.indexOf(e) + '" title="把这句话收进示例库改它">＋</button>'
+        + "</div></div>";
+    }).join("");
+    for (const b of el.querySelectorAll("button.getex")) {
+      b.onclick = () => addToExamples(all[Number(b.dataset.i)], b);
+    }
+  } catch (e) {
+    el.innerHTML = '<div class="empty">读不到判断流水：' + esc(e.message) + "</div>";
+  }
+}
+
+async function addToExamples(row, btn) {
+  if (!row) return;
+  btn.disabled = true;
+  try {
+    const r = await (await fetch("/example/from-live", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        text: row.text, level: row.level, feel: row.feel || [], canJudge: row.canJudge,
+        ts: row.ts, axes: row.axes,
+        advanced: (new URLSearchParams(location.search).get("adv") === "1"
+          || (() => { try { return localStorage.getItem("mood.advanced") === "1" } catch { return false } })()),
+      }),
+    })).json();
+    toast(r.note || (r.ok ? "已加进示例" : "没加进去"));
+    if (r.ok) {
+      btn.classList.add("done");
+      btn.textContent = "✓";
+      if (!String(r.note || "").includes("测试集")) {
+        setTimeout(() => window.parent.postMessage({ type: "mood-tab", tab: "examples" }, "*"), 600);
+      }
+    }
+  } catch (e) {
+    toast("连不上面板服务：" + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+paint();
+setInterval(paint, 15000);
+</script>
+
+
+
+

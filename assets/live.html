@@ -1,0 +1,559 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>实时</title>
+<style>
+  :root { color-scheme: dark }
+  * { box-sizing: border-box }
+  body {
+    background:#16181d; color:#d6dbe3; margin:0; padding:16px 20px 24px;
+    font:13px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  h2 { font-size:12px; font-weight:600; color:#8ea3ba; letter-spacing:.04em; margin:0 0 8px }
+  .now {
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 18px;
+    margin-bottom:20px; padding:8px 0 10px;
+    position:sticky; top:0; z-index:5;
+    background:linear-gradient(180deg,#16181d 72%,rgba(22,24,29,.86));
+    backdrop-filter:blur(6px);
+  }
+  .ax { display:inline-flex; align-items:baseline; gap:5px }
+  .ax i { font-style:normal; font-size:11px; color:#7e8fa3 }
+  .ax b { font-weight:400; font-size:16px; font-variant-numeric:tabular-nums; color:#e6edf6 }
+  .ax em { font-style:normal; font-size:10.5px; color:#5f6f82 }
+  .feed { display:flex; flex-direction:column; gap:0 }
+  .row {
+    border-left:2px solid rgba(74,144,217,.4); padding:7px 0 10px 12px; margin-bottom:8px;
+    transition:background .2s;
+  }
+  .row:hover { background:rgba(255,255,255,.02) }
+  .row.lv-strong { border-left:3px solid #4a90d9 }
+  .row.lv-weak { border-left:2px solid rgba(74,144,217,.55) }
+  .row.lv-none { border-left:2px solid rgba(122,134,150,.4); opacity:.7 }
+  .line1 { display:flex; gap:8px; align-items:baseline; font-size:10.5px; color:#5f6f82; font-variant-numeric:tabular-nums }
+  .src { font-size:10px; padding:0 6px; border-radius:9px; border:1px solid #3a4553; line-height:15px }
+  .src.sg { color:#9fe0b4; border-color:#3d5a46 }
+  .src.sj { color:#a8c6ef; border-color:#3f4f68 }
+  .src.sn { color:#f0a29b; border-color:#5d3b39 }
+  .say { font-size:12.5px; color:#aebdcd; margin:3px 0 4px; line-height:1.6 }
+  /* 「忽略」：把没看懂的从眼前收走，记录还在，只是不再占地方 */
+  .ign, .ignore-all { background:transparent; border:1px solid rgba(255,255,255,.14); color:#8b929e;
+                       border-radius:6px; padding:1px 8px; font:inherit; font-size:11px; cursor:pointer }
+  .ign { margin-left:6px }
+  .ignore-all { margin-left:8px }
+  .ign:hover, .ignore-all:hover { color:#dfe3e9; border-color:rgba(255,255,255,.3) }
+  /* 有没看懂的句子时，那个筛选按钮变黄提醒 */
+  .fbtn.warn { color:#d8a25a; border-color:rgba(216,162,90,.45) }
+  .say .k { color:#e6c48a }
+  /* 长回复只露三行：实时页是扫一眼的地方，别让一整段把版面撑开 */
+  .text { margin:2px 0 1px; color:#e8eef6; font-size:13px;
+          display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
+  .prev { font-size:11.5px; color:#67788c }
+  .aba-btn {
+    margin-left:auto; padding:0 6px; font-size:11px; line-height:16px;
+    background:transparent; border:1px solid rgba(120,150,190,.3); border-radius:4px;
+    color:#7d8fa5; cursor:pointer;
+  }
+  .aba-btn:hover { border-color:#6f8fc4; color:#dce6f5 }
+  .aba-wrap { margin:6px 0 4px; }
+  .aba {
+    padding:8px 10px; border-left:2px solid rgba(111,143,196,.45);
+    background:rgba(120,150,190,.05); border-radius:0 6px 6px 0;
+  }
+  .aba .ln { font-size:12px; color:#9aa8b8; margin-bottom:3px; display:flex; gap:8px; }
+  .aba .ln.now { color:#e8eef6; }
+  .aba .who {
+    flex:none; width:14px; height:14px; line-height:14px; text-align:center;
+    font-size:10px; border-radius:3px; background:rgba(111,143,196,.22); color:#9db4d4;
+  }
+  .aba .sc { margin-top:6px; padding-top:6px; border-top:1px dashed rgba(120,150,190,.25); font-size:11.5px; color:#a8bccf; }
+  .aba .sc-k { margin-right:6px; color:#6f8fc4; }
+  /* 「依据规则 / 依据示例」点一下能跳到示例页的对应位置。
+     看着像链接、点着像链接，但别做得太抢眼——它在展开区里，是核对用的，不是主操作。 */
+  .aba .jump {
+    background:none; border:0; padding:0 1px; font:inherit; cursor:pointer;
+    color:#9db8e0; text-decoration:underline dotted rgba(157,184,224,.55); text-underline-offset:2px;
+  }
+  .aba .jump:hover { color:#d6e4ff; text-decoration-color:#d6e4ff; }
+  .aba .sc-miss { color:#d98d8d; }
+  .line2 { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:5px; font-size:11.5px }
+  .lv { padding:0 6px; border-radius:4px; background:#232b38; color:#93a2b5 }
+  .lv.强 { background:#3a2530; color:#f0a4b3 }
+  .lv.弱 { background:#202a38; color:#9fb3cc }
+  .lv.无 { background:#21262e; color:#6f7d8e }
+  .delta { font-variant-numeric:tabular-nums; font-family:Consolas,monospace }
+  .feel { margin-right:5px }
+  .feel.main { background:rgba(230,196,138,.14); border-radius:4px; padding:0 3px }
+  /* 关键词命中：「（关键词：/正则/）」这层解释用灰白，不跟情绪抢眼；
+     里面「紧张 -12」用那根情绪自己的颜色，和上面判官给的那几股视觉一致。 */
+  .kw { color:#9aa0a8; font-size:11.5px; margin-left:6px }
+  .getex {
+    margin-left:auto; flex:none; width:22px; height:22px; padding:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:transparent; border:1px solid rgba(120,150,190,.35); border-radius:5px;
+    color:#8ea3ba; font-size:13px; line-height:1; cursor:pointer;
+  }
+  .getex:hover { border-color:#6f8fc4; color:#dce6f5 }
+  .getex.done { border-color:rgba(111,185,138,.5); color:#6fb98a }
+  #toast {
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+    background:rgba(20,26,34,.95); border:1px solid #2c3b4d; color:#dce6f5;
+    font-size:12px; padding:7px 14px; border-radius:6px; opacity:0;
+    transition:opacity .18s; pointer-events:none;
+  }
+  #toast.show { opacity:1 }
+  .empty { color:#5f6f82; font-size:12px }
+  #filters { display:inline-flex; gap:6px; margin-left:10px; vertical-align:middle }
+  .fbtn {
+    font:inherit; font-size:11px; padding:1px 8px; border-radius:4px; cursor:pointer;
+    background:transparent; border:1px solid rgba(120,150,190,.3); color:#8ea3ba;
+  }
+  .fbtn:hover { border-color:#5f7a9c; color:#c8d5e6 }
+  .fbtn.on { border-color:#6f8fc4; background:#22304a; color:#dfe8f7 }
+  .fbtn.unsure.on { border-color:#d8a25a; background:#3a2f1d; color:#f0d9b5 }
+
+  /* 切到这一页时，条目一条一条往下展开 */
+  @keyframes rowIn { from { opacity: 0; translate: 0 -10px; } }
+  body.enter .row { animation: rowIn .46s cubic-bezier(.2,.9,.2,1) backwards; }
+  body.enter .row:nth-child(1) { animation-delay: 0ms; }
+  body.enter .row:nth-child(2) { animation-delay: 38ms; }
+  body.enter .row:nth-child(3) { animation-delay: 76ms; }
+  body.enter .row:nth-child(4) { animation-delay: 114ms; }
+  body.enter .row:nth-child(5) { animation-delay: 152ms; }
+  body.enter .row:nth-child(6) { animation-delay: 190ms; }
+  body.enter .row:nth-child(7) { animation-delay: 228ms; }
+  body.enter .row:nth-child(8) { animation-delay: 266ms; }
+  body.enter .row:nth-child(9) { animation-delay: 304ms; }
+  body.enter .row:nth-child(10) { animation-delay: 342ms; }
+  body.enter .row:nth-child(11) { animation-delay: 380ms; }
+  body.enter .row:nth-child(n+12) { animation-delay: 418ms; }
+
+  /* 按钮手感：悬停轻抬，按下回缩 */
+  button, .btn {
+    transition: transform .16s ease, filter .16s ease, border-color .2s ease, background .2s ease, opacity .2s ease;
+  }
+  button:hover, .btn:hover { transform: translateY(-1px); }
+  button:active, .btn:active { transform: translateY(0) scale(.96); }
+  button:disabled { transform: none !important; }
+</style>
+
+<h2 id="axesTitle">现在的九轴</h2>
+<div class="now" id="now"></div>
+
+<h2>判断流水 <span id="filters"></span></h2>
+<div class="feed" id="feed"><div class="empty">读取中…</div></div>
+<div id="toast"></div>
+
+<script>
+// Esc 关面板：iframe 里的键盘事件传不到父窗口，只能发消息上去。
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") window.parent.postMessage({ type: "mood-close" }, "*");
+});
+
+const NEG = new Set(["伤心", "紧张", "不满", "吃醋"]);
+// 九根轴的颜色。以面板（assets/panel.html 的 AXIS_COLORS）和 icon.svg 为准——
+// 这三处必须一模一样，不然同一根心情在两个页面是两个颜色。
+// 2026-12-04：这张表原来跟面板漂了（害羞在这边是粉的、那边是紫的），已对齐。
+const C = { "好感": "#f08ba8", "开心": "#f2c14e", "害羞": "#d68fe8", "得意": "#f0954a", "伤心": "#6f8fc4", "紧张": "#5fa8a0", "不满": "#d1503c", "吃醋": "#93a03c", "感动": "#a284c9" };
+// 显示顺序：正面五根在前，负面四根在后。要跟 panel.html 的 AXIS_ORDER 一致。
+const AXIS_ZH = ["好感", "开心", "害羞", "得意", "感动", "伤心", "紧张", "不满", "吃醋"];
+// 初审当时的判断，写成一短行，跟二审的结论并排放
+function gateTxt(gv) {
+  if (!gv) return "";
+  if (gv.unsure) return "不确定：" + (gv.why || "（没写）");
+  if (gv.kind === "无") return "无情绪";
+  const f = (gv.feel || []).map(feelLabel).join(" ");
+  return "直白 " + (gv.pos || "无") + "/" + (gv.neg || "无") + (f ? "　" + f : "");
+}
+const ZH = {};
+const PREV = {};
+let lastVals = {};
+// 流水筛选：all 全部 / unsure 判不了 / sure 能判
+// 「异常」不在这一页——它搬去单独的页面了，这里只留判断流水。
+// 展开过的行（跨重画保留）。key = 时间戳|原文前 40 字
+const EXPANDED = new Set();
+let only = "all";
+
+const esc = (s) => (s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+// 加减号换成箭头：数据里仍是「开心+」，只管显示
+const FEEL_ARROW = { "+": "↑", "-": "↓" };
+const feelLabel = (f) => String(f).replace(/[+-]$/, (s) => FEEL_ARROW[s] || s);
+// 放进 data-v 属性里的：esc 不转引号，得自己补，不然文本里有个 " 就把属性截断了
+const escAttr = (s) => esc(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const t = (ts) => new Date(ts).toTimeString().slice(0, 8);
+const signed = (n) => (n > 0 ? "+" + n : String(n));
+
+async function paintNow() {
+  const el = document.getElementById("now");
+  try {
+    const s = await (await fetch("/api/state")).json();
+    const axes = (s.axes || []).slice().sort(
+      // 正面心情在前、负面在后。顺序和面板（panel.html 的 AXIS_ORDER）一致。
+      (x, y) => AXIS_ZH.indexOf(x.zh) - AXIS_ZH.indexOf(y.zh),
+    );
+    if (!axes.length) { el.innerHTML = '<div class="empty">还没有配置心情轴</div>'; return; }
+    el.innerHTML = axes.map((a) => {
+      ZH[a.key] = a.zh || a.key;
+      const v = a.value;
+      const d = lastVals[a.key] != null ? v - lastVals[a.key] : 0;
+      const cls = d > 0 ? " up" : d < 0 ? " down" : "";
+      const col = C[a.zh] || "#9fb3cc"; // 每根轴用自己的颜色，和面板、图标一套
+      const mark = d ? '<em style="color:' + col + ';opacity:.72">' + (d > 0 ? "+" : "") + d + "</em>" : "";
+      return '<span class="ax' + cls + '"><i style="color:' + col + '">' + esc(a.zh) + '</i><b style="color:' + col + '">' + v + "</b>" + mark + "</span>";
+    }).join("");
+    axes.forEach((a) => (lastVals[a.key] = a.value));
+  } catch (e) {
+    el.innerHTML = '<div class="empty">读不到当前值：' + esc(e.message) + "</div>";
+  }
+}
+
+// 这一页只管判断流水：谁说了什么、判成了什么。
+// 「异常」那套标签搬去单独的页面了——这里不再显示任何异常红字，免得看着像报错。
+// 高级功能开关：面板顶部的「高级」。关着就只有基础筛选。
+// ⚠ 面板在 DSH 域名、这里在 127.0.0.1，跨源不共享 localStorage——所以先看 URL 参数。
+const advancedOn = () => {
+  if (new URLSearchParams(location.search).get("adv") === "1") return true;
+  try { return localStorage.getItem("mood.advanced") === "1" } catch { return false; }
+}
+
+function paintFilter(all) {
+  const el = document.getElementById("filters");
+  // 已忽略的不算数：忽略完就该归零
+  const ignoredSet = (() => {
+    try { return new Set(JSON.parse(localStorage.getItem("mood.ignoredUnsure") || "[]")) } catch { return new Set() }
+  })()
+  const n = all.filter((e) => e.canJudge === false && !ignoredSet.has(String(e.ts))).length;
+  const opts = [
+    ["all", "全部"],
+    ["sure", "看懂了"],
+    ["unsure", "没看懂 " + n],
+  ];
+  el.textContent = "";
+  for (const [key, label] of opts) {
+    const b = document.createElement("button");
+    // 有没看懂的句子，这个按钮变黄——提醒有人等着处理；归零就恢复普通样子
+    b.className =
+      "fbtn" +
+      (key === "unsure" ? " unsure" + (n ? " warn" : "") : "") +
+      (only === key ? " on" : "");
+    b.textContent = label;
+    b.onclick = () => { only = key; paintFeed(); };
+    el.append(b);
+  }
+}
+
+// 面板那边一拨开关，这边立刻重画（同源 iframe 能收到 storage 事件）
+window.addEventListener("storage", (e) => {
+  if (e.key === "mood.advanced") paintFeed();
+});
+
+async function paintFeed() {
+  const el = document.getElementById("feed");
+  // 重画前记住「正在看哪儿」和总高度；上面插了新行就把高度差补回去。
+  // 不然每两秒重画一次，眼睛跟着列表上下漂。
+  const keepTop = el.scrollTop;
+  const keepH = el.scrollHeight;
+  try {
+    const j = await (await fetch("/api/live?n=120")).json();
+    const all = j.items || [];
+    paintFilter(all);
+    // 被忽略的「没看懂」：按时间戳记在本地，不删记录，只是不再摆在眼前。
+    const IGNORED = "mood.ignoredUnsure"
+    const ignored = (() => {
+      try { return new Set(JSON.parse(localStorage.getItem(IGNORED) || "[]")) } catch { return new Set() }
+    })()
+    const items = all.filter((e) => {
+      if (ignored.has(String(e.ts))) return false
+      return only === "all" ? true : only === "unsure" ? e.canJudge === false : e.canJudge !== false
+    })
+    // 页面上的档位：老记录里的 level 只有 弱/强/无 三档，真正的五档藏在 energy 里
+    // （微 3 / 轻 8 / 中 18 / 重 35）。先认 energy，取不到才退回三档映射——
+    // 以前只看 level，所以页面上永远只有「轻」和「重」。
+    const TIER_OF_ENERGY = { 3: '微', 8: '轻', 18: '中', 35: '重' }
+    const plainLevel = (e) => {
+      const t = TIER_OF_ENERGY[Number(e && e.energy)]
+      if (t) return t
+      const lv = e && e.level
+      return lv === '弱' ? '轻' : lv === '强' ? '重' : lv || '?'
+    }
+    const plainBasis = (v) =>
+      String(v || '')
+        .replace(/照例\s*(\d+)\s*判/g, '参照第 $1 条示例')
+        .replace(/^无例[：:]?/, '没有相似的例子')
+    const ttl = document.getElementById('axesTitle')
+    if (ttl) ttl.textContent = advancedOn() ? '现在的九轴' : '现在的心情'
+    // 实时页是定时重画的，不记着就会「刚点开就被刷新没了」。
+    // 用「时间戳 + 原文」当 key 记住哪些行是展开的。
+    const keyOf = (e) => String(e.ts) + "|" + String(e.text || "").slice(0, 40);
+    if (!items.length) {
+      el.innerHTML = '<div class="empty">' + (only === "unsure" ? "还没有没看懂的话" : "还没有判断记录") + "</div>";
+      el.scrollTop = 0;
+      return;
+    }
+    // 这一栏是「它没看懂」的清单。一句话说清它的意思就够了——
+    // 用户看到一堆「没看懂」会以为插件不准，得让他知道那是它没瞎判。
+    const hint =
+      only === "unsure"
+        ? '<div class="empty" style="padding:0 0 8px">这些它没看懂，所以没判——不装懂。' +
+          '觉得该判的，点右边 ＋ 收进示例库，再去「示例」页教它一次；不想管就点「忽略」。' +
+          '<button class="ignore-all" id="ignoreAll">全部忽略</button></div>'
+        : "";
+    el.innerHTML = hint + items.map((e) => {
+      const axes = e.axes || {};
+      const moved = !e.gated && Object.keys(axes).some((k) => axes[k]);
+      const deltas = Object.entries(axes)
+        .filter(([, v]) => v)
+        .map(([k, v]) => {
+          const name = ZH[k] || k;
+          return '<span class="delta" style="color:' + (C[name] || "#c9d2dd") + '">' + esc(name) + " " + signed(v) + "</span>";
+        })
+        .join("");
+      // 排序本身就是信息：第一根是这次的主。数值撞了（微档四根会撞成 2/2）也不要紧，
+      // 主次靠顺序看，所以第一根给个「主」的底色。
+      const feels = (e.feel || []).map((f, i) => {
+        const base = f.replace(/[+-]$/, "");
+        const main = i === 0 ? " main" : "";
+        return '<span class="feel' + main + '" style="color:' + (C[base] || "#8fc7a6") + '"' + (i === 0 ? ' title="这次的主"' : "") + ">" + esc(feelLabel(f)) + "</span>";
+      }).join("");
+      // 三种 failed 都是「读不懂」，不是「程序出错」——文案别再叫"判断失败"，
+      // 那会让人以为插件坏了。真出错（请求失败、解析不了）另有 failed 值。
+      const FAIL_TEXT = { direction: "没读出方向", "no-scene": "没读出场景", parse: "没解析出来" };
+      // 顺序要紧：先看 canJudge。弃权的记录档位也是「无」，
+      // 先判 gated 的话，它会显示成「看懂了，没什么情绪」——意思正好反了。
+      // 失败那类也不暴露内部代号（direction / no-scene），普通用户看不懂；高级才给细节。
+      const why = e.failed
+        ? '<span class="empty" style="color:#c9a86a">' +
+          (advancedOn()
+            ? "这条没判出来（" + esc(FAIL_TEXT[e.failed] || e.failed) + "），心情没动"
+            : "这条没判出来，心情没动") +
+          "</span>"
+        : e.canJudge === false
+          ? '<span class="empty">没看懂，不知道有没有情绪</span>'
+          : moved
+            ? (deltas || '<span class="delta">规则/漂移</span>')
+            : '<span class="empty">' + (e.gated ? "看懂了，没什么情绪" : "还没到要动的程度") + "</span>";
+      const lvCls = e.level === "强" ? "lv-strong" : e.level === "弱" ? "lv-weak" : "lv-none";
+      // 关键词规则的命中单独列出来。判官给的分数和规则给的分数经常同时出现，
+      // 混在一起就分不清「紧张-6」是判官判的还是那条例行规则补的。
+      const kwHits = Array.isArray(e.rules) ? e.rules : [];
+      const kw = kwHits.length
+        ? '<span class="kw">（关键词：' + kwHits
+            .map((h) => {
+              const name = ZH[h.key] || h.key;
+              // 情绪名 + 分数用情绪自己的颜色，跟上面判官给的那几股同一套
+              const col = C[name] || "#c9d2dd";
+              return esc(h.via || name) + '，<span style="color:' + col + '">' +
+                esc(name) + " " + signed(h.delta) + "</span>";
+            })
+            .join(" · ") + "）</span>"
+        : "";
+      // 那句人话：初审「A…，A又…，B接下来…」；二审同形，前面多一段氛围。
+      // 只给高级模式看——普通用户看到「A在催进度」这种对 A 的转述会不舒服。
+      const sayTxt = (() => {
+        const r = e.read || {};
+        const a1 = r.a1 || "";
+        const a2 = r.a2 || "";
+        const b = r.b || "";
+        const head = a2 ? a1 + "，A又" + a2 : a1;
+        const body = [head, b ? "B接下来" + b : ""].filter(Boolean).join("，");
+        if (!body) return "";
+        // 「不明」是初审照抄下来的占位，不往页面上摆
+        const at = e.atmos && e.atmos !== "不明" ? e.atmos : "";
+        return (at ? "在「" + esc(at) + "」的氛围里，" : "") + esc(body) + "。";
+      })();
+      // ABA 展开：把判官看到的材料原样摆出来，再把它的「发生了什么」摆出来。
+      // 这样它有没有真读上下文，一眼就能验——不是靠信它。
+      const hasCtx = e.prev || e.reply || e.scene;
+      const open = EXPANDED.has(keyOf(e));
+      const aba = '<div class="aba">'
+        + (e.prev ? '<div class="ln"><span class="who">A</span>' + esc(e.prev) + "</div>" : "")
+        + (e.reply ? '<div class="ln"><span class="who">B</span>' + esc(e.reply) + "</div>" : "")
+        + '<div class="ln now"><span class="who">A</span>' + esc(e.text) + "</div>"
+        // 判官那句总结：只在高级模式出现，普通用户不该看见对 A 的转述
+        + (sayTxt ? '<div class="sc"><span class="sc-k">它说</span>' + sayTxt + "</div>" : "")
+        // 场景那个字段已经不写了，改成人话（read）。旧记录还有 scene，就顺手显示。
+        + (e.scene ? '<div class="sc"><span class="sc-k">它说</span>' + esc(e.scene) + "</div>" : "")
+        // 转二审的那些，把初审原来的判断也摆出来——两条路的结论放一起才比得出分歧。
+        + (e.gateView ? '<div class="sc"><span class="sc-k">初审说</span>' + esc(gateTxt(e.gateView)) + "</div>" : "")
+        // 「接下来 B 会怎样」单独一行。它和上面的 feel 必须对得上——
+        // 对不上就说明判官没真想过，只是照着原话编了一句。
+        + (e.predict ? '<div class="sc"><span class="sc-k">接下来</span>' + esc(e.predict) + "</div>" : "")
+        // 它说照着哪条规则、哪句示例判的。两个摆在一起，
+        // 对不上就说明它其实没按那条判——这种要能一眼看出来。
+        + (e.rule || e.basedOn
+          ? '<div class="sc">'
+            + (e.rule
+              ? '<span class="sc-k">依据规则</span><button class="jump" data-jump="rule" data-v="' + escAttr(e.rule) + '" title="去示例页看这条规则">' + esc(e.rule) + "</button>　"
+              : "")
+            + (e.basedOn
+              ? '<span class="sc-k">依据示例</span><button class="jump" data-jump="ex" data-v="' + escAttr(e.basedOn) + '" title="去示例页找这句">' + esc(e.basedOn) + "</button>"
+              : "")
+            + "</div>"
+          : "")
+        + "</div>";
+      // 谁判的：初审 / 二审 / 没判出来 / 旧（改版前的记录，没有来源字段）
+      const isOld = !e.route && !e.read;
+      const srcTxt = isOld
+        ? advancedOn() ? "旧" : "早先的"
+        : e.route === "gate"
+          ? advancedOn() ? "初审" : "快判"
+          : e.route === "judge"
+            ? advancedOn() ? "二审" : "细判"
+            : "—";
+      const srcCls = isOld ? "" : e.route === "gate" ? "sg" : e.route === "judge" ? "sj" : "sn";
+      const stateTxt =
+        e.level === "无"
+          ? e.canJudge === false
+            ? "判不了"
+            : e.route
+              ? "无情绪"
+              : "没判出来"
+          : "有情绪";
+      return '<div class="row ' + lvCls + '">'
+        + '<div class="line1"><span class="src ' + srcCls + '">' + srcTxt + "</span><span>" + t(e.ts) + "</span><span>" + stateTxt + "</span>"
+        // 展开按钮只在高级模式出现。普通用户看到「A/B/A2 三句」会以为有第三个人在听他们的对话，
+        // 而这里其实只有判官读了一遍上下文——别把工具的内部动作暴露给不该看它的人。
+        + (hasCtx && advancedOn() ? '<button class="aba-btn" data-i="' + items.indexOf(e) + '" title="看这三句话和它读出来的场景">' + (open ? "▾" : "▸") + "</button>" : "")
+        + "</span></div>"
+        // 普通用户只看 B 这一轮说的原话（nextReply）。不是 e.reply——
+        // 那是判断时看到的上一轮回复，跟这行的情绪不是一回事。
+        + (advancedOn()
+          ? '<div class="text">' + esc(e.text) + "</div>"
+          : e.nextReply ? '<div class="text">' + esc(e.nextReply) + "</div>" : "")
+        // 氛围怎么变的：里面转述了 A 的话，跟总结句一样只给高级看
+        + (advancedOn() && e.atmosShift ? '<div class="say" style="color:#6f7f92;font-size:11.5px">' + esc(e.atmosShift) + "</div>" : "")
+        + (e.basis
+          ? '<div class="say" style="color:#6f7f92;font-size:11.5px">' +
+            esc(advancedOn() ? e.basis : plainBasis(e.basis)) +
+            "</div>"
+          : "")
+        + (hasCtx && advancedOn() ? '<div class="aba-wrap"' + (open ? "" : " hidden") + ">" + aba + "</div>" : "")
+        + '<div class="line2"><span class="lv ' + esc(e.level) + '">' + esc(plainLevel(e)) + "</span>" + (moved ? "" : feels) + why + kw
+        + (only === "unsure"
+          ? '<button class="ign" data-i="' + items.indexOf(e) + '" title="以后不显示这条">忽略</button>'
+          : "")
+        + '<button class="getex" data-i="' + items.indexOf(e) + '" title="把这句话收进示例库">＋</button>'
+        + "</div>"
+        + "</div>";
+    }).join("");
+    const ia = document.getElementById("ignoreAll");
+    if (ia) {
+      ia.onclick = () => {
+        for (const e of items) ignored.add(String(e.ts));
+        try { localStorage.setItem(IGNORED, JSON.stringify([...ignored])) } catch {}
+        paintFeed();
+      };
+    }
+    for (const b of el.querySelectorAll("button.ign")) {
+      b.onclick = () => {
+        const e = items[Number(b.dataset.i)];
+        if (!e) return;
+        ignored.add(String(e.ts));
+        try { localStorage.setItem(IGNORED, JSON.stringify([...ignored])) } catch {}
+        paintFeed();
+      };
+    }
+    for (const b of el.querySelectorAll("button.getex")) {
+      b.onclick = () => addToExamples(items[Number(b.dataset.i)], b);
+    }
+    // 「依据规则 / 依据示例」→ 跳到示例页的对应位置。
+    // 走 postMessage 让外壳切 tab，focus 一起带上（外壳会拼成 URL 参数传给示例页）。
+    for (const b of el.querySelectorAll("button.jump")) {
+      b.onclick = () => {
+        window.parent.postMessage(
+          { type: "mood-tab", tab: "examples", focus: { kind: b.dataset.jump, value: b.dataset.v } },
+          "*",
+        );
+      };
+    }
+    for (const b of el.querySelectorAll("button.aba-btn")) {
+      b.onclick = () => {
+        const row = b.closest(".row");
+        const wrap = row?.querySelector(".aba-wrap");
+        if (!wrap) return;
+        const item = items[Number(b.dataset.i)];
+        wrap.hidden = !wrap.hidden;
+        b.textContent = wrap.hidden ? "▸" : "▾";
+        // 记下来，下一轮重画还开着
+        if (item) {
+          const k = keyOf(item);
+          if (wrap.hidden) EXPANDED.delete(k);
+          else EXPANDED.add(k);
+        }
+      };
+    }
+    // 把滚动位置还回去；本来就在顶部就留在顶部
+    const grew = el.scrollHeight - keepH;
+    el.scrollTop = keepTop <= 2 ? 0 : keepTop + grew;
+  } catch (e) {
+    el.innerHTML = '<div class="empty">读不到判断流水：' + esc(e.message) + "</div>";
+  }
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+async function addToExamples(row, btn) {
+  if (!row) return;
+  btn.disabled = true;
+  try {
+    const r = await (await fetch("/example/from-live", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        text: row.text, level: row.level, feel: row.feel || [], canJudge: row.canJudge,
+        // 判断时用的那几样材料一起带上：上一句、B 当时回的那句、判官读出来的场景。
+        // 不带的话，收进示例就成了光秃秃一句话，短句再也复原不出当时的上下文。
+        prev: row.prev || null,
+        reply: row.reply || null,
+        scene: row.scene || null,
+        // 新记录不写 scene 了，判官把「这一条在做什么」放进 read —— 带过去当语境空着时的兜底
+        read: row.read || null,
+        // 收进示例时把它当时的氛围一起带上，二审有参照
+        atmos: row.atmos || null,
+        // 把判官这时的原判一起带上，收进示例时留一份「原判」快照
+        ts: row.ts, energy: row.energy, axes: row.axes,
+        // 高级模式开着、示例库又满了，服务端会把这句转进测试集
+        advanced: advancedOn(),
+      }),
+    })).json();
+    toast(r.note || (r.ok ? "已加进示例" : "没加进去"));
+    if (r.ok) {
+      btn.classList.add("done");
+      btn.textContent = "✓";
+      // 收进示例库后带到「示例」页，并把刚加的这条钉在最顶上——
+      // 光跳过去不够，还得自己翻它跑哪去了，那就是「乱跑」。
+      if (!String(r.note || "").includes("测试集")) {
+        const freshText = String(row.text || "");
+        setTimeout(() => {
+          window.parent.postMessage(
+            { type: "mood-tab", tab: "examples", focus: { kind: "fresh", value: freshText } },
+            "*",
+          );
+        }, 600);
+      }
+    }
+  } catch (e) {
+    toast("连不上面板服务：" + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function loop() { paintNow(); paintFeed(); }
+loop();
+setInterval(loop, 2000);
+
+// 展开动画只在「刚切进这一页」时播一次。列表每两秒会重绘，
+// 每次都播的话整页会一闪一闪。所以用一个短命的标记管着它。
+document.body.classList.add('enter');
+setTimeout(() => document.body.classList.remove('enter'), 1400);
+</script>
+
+
+
+

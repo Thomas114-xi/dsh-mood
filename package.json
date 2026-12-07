@@ -1,0 +1,77 @@
+{
+  "name": "dsh-mood",
+  "version": "0.1.0",
+  "description": "每句话判一次「有没有心情、哪几股、多重」，落到九根轴上，跨轮累积、按时间回落，再注入系统提示——让回复带着心情走。",
+  "type": "module",
+  "main": "lib/index.js",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib",
+    "assets",
+    "icon.svg",
+    "locale/*.json",
+    "docs/DETAIL.zh.md",
+    "docs/DETAIL.md",
+    "docs/preview.png",
+    "docs/detail.png",
+    "docs/怎么养你的那只鲸.md",
+    "docs/好感是慢的.md",
+    "examples-default.json",
+    "tools/mood-selfcheck.mjs",
+    "tools/audit-privacy.mjs",
+    "cordis.patch.yml",
+    "default-emotions.json",
+    "judge-rules.txt",
+    "CHANGELOG.md",
+    "README.md",
+    "PRIVACY.md",
+    "CONTRIBUTORS.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "emotion",
+    "mood",
+    "affect",
+    "state-machine",
+    "persona"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dsh": {
+    "compatibility": {
+      "dsh": "0.2.2-rc.5",
+      "profiles": [
+        "web",
+        "desktop"
+      ]
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.4 <5.0.0",
+    "@deepseek-ai/dsh-system-prompt": ">=0.2.0-rc.2 <0.3.0-0"
+  }
+}

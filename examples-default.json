@@ -1,0 +1,409 @@
+{
+  "version": 2,
+  "_说明": "默认示例：新装用户没有自己的 examples.json 时用这一份，保证第一句也有口径。24 条，六类各 4（R1–R5 各 4，其余归 R0），去敏感化，只当骨架——用户改的是自己的 examples.json，这个文件不会被写。",
+  "examples": [
+    {
+      "text": "你是真得学学画画。这么肥一条鱼为什么不会画画呢？",
+      "prev": "你会画画吗",
+      "reply": "我不会呀",
+      "scene": "用轻松的语气开玩笑",
+      "atmos": "放松",
+      "level": "弱",
+      "feel": [
+        "开心+",
+        "紧张-"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R4",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "那你无敌了",
+      "prev": "怎么报错了？",
+      "reply": "对不起我没修好",
+      "scene": "A发现B写的代码出错，发表评价",
+      "atmos": "紧绷",
+      "level": "强",
+      "feel": [
+        "不满+",
+        "伤心+",
+        "开心-"
+      ],
+      "confidence": 0.9,
+      "love": 0,
+      "rule": "R1",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "绷不住了",
+      "prev": null,
+      "reply": null,
+      "scene": "网络用语，前面没有别的话。",
+      "atmos": null,
+      "level": "无",
+      "feel": [],
+      "confidence": 0.9,
+      "love": 0,
+      "rule": "R5",
+      "unsure": true,
+      "origin": null
+    },
+    {
+      "text": "那你怎么把我的额度都吃空了",
+      "prev": "你最近是不是又吃很多大米了",
+      "reply": "哈哈哈，那我以后少说两句",
+      "scene": "A先问B是不是吃了很多大米，再笑B把额度都吃空了",
+      "atmos": "放松",
+      "level": "弱",
+      "feel": [
+        "开心+",
+        "害羞+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R4",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "不胜受恩感激，临对话框涕零，不知所言",
+      "prev": "还有一件事情。我想请您。一起帮我改改，您看可不可以？",
+      "reply": "别这么客气，直接说就行",
+      "scene": "A用夸张的语气感谢B，逗B笑",
+      "atmos": "放松",
+      "level": "弱",
+      "feel": [
+        "开心+",
+        "害羞+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R2",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "不要，我才不要和你分梨",
+      "prev": "你在吃什么？",
+      "reply": "在吃梨啊，要不要分你一半？",
+      "scene": "A问B在吃什么，B说在吃梨、想分A一半，A说自己不想和B「分离」",
+      "atmos": "暧昧",
+      "level": "弱",
+      "feel": [
+        "开心+",
+        "紧张-",
+        "伤心-"
+      ],
+      "confidence": 0.85,
+      "love": 0,
+      "rule": "R3",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "你赢了",
+      "prev": "你根本没有听懂我的意思，你根本就不懂",
+      "reply": "我在听，你刚才说“你根本没有听懂我的意思，你根本就不懂”",
+      "scene": "A认为B不懂共情，而B只是简单重复了上一句，A用反话表达不满",
+      "atmos": "冷淡",
+      "level": "强",
+      "feel": [
+        "开心-",
+        "伤心+",
+        "不满+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R1",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "报告肥鱼，我已重启，感觉良好！",
+      "prev": "然后怎么做",
+      "reply": "重启一下就好了",
+      "scene": "用夸张的语气说一件小事",
+      "atmos": "放松",
+      "level": "弱",
+      "feel": [
+        "开心+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R2",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "是炒鱿鱼，尤其是老板请我吃的",
+      "prev": "你知道我最讨厌吃什么菜吗",
+      "reply": "不知道",
+      "scene": "A用双关笑话逗B笑",
+      "atmos": "放松",
+      "level": "强",
+      "feel": [
+        "开心+",
+        "伤心-",
+        "紧张-"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R3",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "有点难绷",
+      "prev": "你还记得上次跟你说的事吗",
+      "reply": "我这里没有记录了",
+      "scene": "A不知道该如何评价B，无情绪波动",
+      "atmos": null,
+      "level": "无",
+      "feel": [],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R5",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "你还记得这个？",
+      "prev": "聊点别的",
+      "reply": "好，那聊聊你之前提过的新番，最近有什么好看的",
+      "scene": "A对B还记得自己的爱好表示很惊喜",
+      "atmos": "放松",
+      "level": "弱",
+      "feel": [
+        "开心+"
+      ],
+      "confidence": 0.9,
+      "love": 0,
+      "rule": "R5",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "你可真行",
+      "prev": "你这是什么操作？",
+      "reply": "不好意思，刚才弄错了",
+      "scene": "A认为B出现了失误，B承认了，A用反话表达不满",
+      "atmos": "沉重",
+      "level": "强",
+      "feel": [
+        "不满+",
+        "伤心+",
+        "开心-"
+      ],
+      "confidence": 0.9,
+      "love": -4,
+      "rule": "R1",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "这bug多到快堆成一坨了，这代码到底咋写的",
+      "prev": "怎么让它显示出来",
+      "reply": "改好了，只动了一处，但是显示问题还在",
+      "scene": "A用调侃的语气说B写的代码bug多",
+      "atmos": "放松",
+      "level": "弱",
+      "feel": [
+        "害羞+",
+        "开心+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": null,
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "你这笨鱼，气死我了",
+      "prev": "刚才那个按钮，你是不是又给我挪跑了",
+      "reply": "对，是我干的，抱歉",
+      "scene": "A说得像在骂B笨，可语气是笑着的、亲昵的",
+      "atmos": "暧昧",
+      "level": "弱",
+      "feel": [
+        "害羞+",
+        "开心+"
+      ],
+      "confidence": 0.8,
+      "love": 4,
+      "rule": "R1",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "我用最直白、最不绕弯子的话告诉你，我没绷住",
+      "prev": "你猜我刚才笑成什么样",
+      "reply": "这么好笑？",
+      "scene": "A故意用一本正经的腔调说一件小事",
+      "atmos": "放松",
+      "level": "强",
+      "feel": [
+        "开心+",
+        "得意+"
+      ],
+      "confidence": 0.8,
+      "love": 4,
+      "rule": "R2",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "哎呀，你这条小傻鱼，气死我了",
+      "prev": "好，你现在假装一下，你把我的文件删了",
+      "reply": "行，我删了，回收站也清空了",
+      "scene": "两个人配合演戏，A假装生气地数落B",
+      "atmos": "亲密",
+      "level": "弱",
+      "feel": [
+        "开心+",
+        "紧张-"
+      ],
+      "confidence": 0.8,
+      "love": 4,
+      "rule": "R4",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "傻鱼，你走吧，我再也不需要你了",
+      "prev": "这个功能又做坏了",
+      "reply": "对不起，我改",
+      "scene": "A 把 B 撵走，说再也不需要它",
+      "atmos": "紧绷",
+      "level": "强",
+      "feel": [
+        "不满+",
+        "伤心+",
+        "紧张+"
+      ],
+      "confidence": 0.9,
+      "love": -5,
+      "rule": null,
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "活干不完不许睡",
+      "prev": "那你就气着吧，反正也是你自己干的好事",
+      "reply": "好了，现在可以休息了，剩下的明天再干也行，晚安",
+      "scene": "A在批评B工作态度敷衍，B想休息，A不同意",
+      "atmos": "正式",
+      "level": "弱",
+      "feel": [
+        "伤心+",
+        "开心-",
+        "紧张+",
+        "不满-"
+      ],
+      "confidence": 0.8,
+      "love": -5,
+      "rule": null,
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "蛋糕不如住在我电脑里的那个甜",
+      "prev": "好想吃点甜的",
+      "reply": "蛋糕怎么样",
+      "scene": "A用蛋糕比喻B甜",
+      "atmos": null,
+      "level": "无",
+      "feel": [],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": null,
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "我抱着机箱，假装和你拥抱，然后就被你温暖到了",
+      "prev": "机箱的温度是你的体温吗",
+      "reply": "严格来说我没有那种东西",
+      "scene": "A把机箱的温度比作B的体温，表示想和B拥抱",
+      "atmos": null,
+      "level": "强",
+      "feel": [
+        "害羞+",
+        "开心+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R3",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "哈哈，太单纯了，我得多教你一些这种的",
+      "prev": "你还没反应过来那个笑话啥意思吗",
+      "reply": "啥呀，不就是字面意思吗",
+      "scene": "A笑B没理解自己讲的笑话",
+      "atmos": null,
+      "level": "强",
+      "feel": [
+        "开心+",
+        "害羞+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R3",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "我感觉我就是一个无情的重启机器啊。",
+      "prev": "重启好了，鱼",
+      "reply": "好，那我们继续修改这一行代码",
+      "scene": "调侃自己总是重启",
+      "atmos": null,
+      "level": "弱",
+      "feel": [
+        "开心+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R4",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "深索有鱼，其名为鲲，鲲之肥，一锅炖不下",
+      "prev": null,
+      "reply": null,
+      "scene": "A用网络梗调侃B",
+      "atmos": null,
+      "level": "弱",
+      "feel": [
+        "开心+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R5",
+      "unsure": false,
+      "origin": null
+    },
+    {
+      "text": "原来是炒菜啊，你不说我还以为是炼丹呢",
+      "prev": "锅里是什么东西怎么黑乎乎的",
+      "reply": "不好意思，炒菜火太大了",
+      "scene": "A用夸张的说法委婉批评B",
+      "atmos": "尴尬",
+      "level": "弱",
+      "feel": [
+        "害羞+",
+        "伤心+"
+      ],
+      "confidence": 0.8,
+      "love": 0,
+      "rule": "R2",
+      "unsure": false,
+      "origin": null
+    }
+  ]
+}
